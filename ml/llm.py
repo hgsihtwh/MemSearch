@@ -1,6 +1,7 @@
 """Клиент языковой модели для описаний (MEM-47) и названий тем (MEM-48).
 
-Kimi (Moonshot AI) через OpenAI-совместимый API российского агрегатора. Модель и адрес
+Любая модель с OpenAI-совместимым API агрегатора (решение 9 — Kimi; проверены Qwen 3.7 Plus
+и 3.8 Flash через routerai.ru, research/summaries/README.md). Модель и адрес
 задаются настройками окружения, поэтому Kimi меняется на DeepSeek или Qwen без правки кода:
 
     MEMSEARCH_LLM_BASE_URL   например https://<агрегатор>/v1
@@ -8,6 +9,9 @@ Kimi (Moonshot AI) через OpenAI-совместимый API российск
     MEMSEARCH_LLM_MODEL      имя модели у агрегатора, например moonshotai/kimi-k2
     MEMSEARCH_LLM_PRICE_IN   ₽ за 1 млн входных токенов (для подсчёта стоимости, необязательно)
     MEMSEARCH_LLM_PRICE_OUT  ₽ за 1 млн выходных токенов
+    MEMSEARCH_LLM_REASONING  off — выключить «размышления» у моделей, которые думают перед
+                             ответом (Qwen 3.7+ на routerai.ru): иначе каждый запрос
+                             оплачивается как max_tokens токенов размышлений и идёт ~30 с
 
 Без внешних зависимостей (urllib). Повторяет запрос при 429/5xx и сетевых ошибках.
 """
@@ -41,6 +45,7 @@ class LLMClient:
     retries: int = 4
     price_in: float = 0.0
     price_out: float = 0.0
+    reasoning: bool = True
     usage: Usage = field(default_factory=Usage)
 
     @classmethod
@@ -59,20 +64,22 @@ class LLMClient:
             model=model,
             price_in=float(environ.get("MEMSEARCH_LLM_PRICE_IN") or 0),
             price_out=float(environ.get("MEMSEARCH_LLM_PRICE_OUT") or 0),
+            reasoning=(environ.get("MEMSEARCH_LLM_REASONING") or "").lower() != "off",
         )
 
     def __call__(self, system, user):
         return self.chat([{"role": "system", "content": system}, {"role": "user", "content": user}])
 
     def chat(self, messages):
-        body = json.dumps(
-            {
-                "model": self.model,
-                "messages": messages,
-                "temperature": self.temperature,
-                "max_tokens": self.max_tokens,
-            }
-        ).encode()
+        payload = {
+            "model": self.model,
+            "messages": messages,
+            "temperature": self.temperature,
+            "max_tokens": self.max_tokens,
+        }
+        if not self.reasoning:
+            payload["reasoning"] = {"enabled": False}
+        body = json.dumps(payload).encode()
         request = urllib.request.Request(
             f"{self.base_url}/chat/completions",
             data=body,
