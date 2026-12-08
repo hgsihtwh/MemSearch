@@ -15,6 +15,7 @@ import uuid
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from ml import chunking
 from ml.chunking import chunk_transcript
 from ml.index_collection import _unique_object, index_collection
 
@@ -236,18 +237,23 @@ async def run_command(args, dsn):
         passport = read_passport(args.passport)
         transcripts, quality = inspect_transcripts(args.transcripts, set(passport))
         mapping, mapping_report = await resolve_mapping(connection, args.collection, passport)
-        eligible = {i: db for i, db in mapping.items() if i in transcripts}
+        # Ролики без транскрипта (не скачались, нет речи) индексируются по подписи:
+        # так они находятся поиском (MEM-41: +1 запрос в Recall@10). Невалидные
+        # транскрипты по-прежнему пропускаются.
+        caption_only = set(quality["missing"])
+        eligible = {i: db for i, db in mapping.items() if i in transcripts or i in caption_only}
         report = {
             "collection_id": str(args.collection),
             "model": "intfloat/multilingual-e5-large",
             "dimension": 1024,
-            "window_s": 15,
-            "stride_s": 7,
+            "window_s": chunking.WINDOW,
+            "stride_s": chunking.STRIDE,
             "transcript_report": quality,
             "mapping_report": mapping_report,
             "eligible_ids": sorted(eligible),
+            "caption_only_ids": sorted(caption_only & eligible.keys()),
             "confirmation_sha256": mapping_digest(args.collection, eligible, passport),
-            "note": "Only valid transcripts are indexed; missing or invalid are not modified.",
+            "note": "Valid transcripts are indexed; clips without one are indexed by caption only; invalid transcripts are not modified.",
         }
         if args.command == "index" and not args.dry_run:
             if quality["invalid"] or quality["unmatched"] or mapping_report["unmatched_passport"]:
@@ -259,7 +265,7 @@ async def run_command(args, dsn):
                 args.collection,
                 passport,
                 eligible,
-                {i: transcripts[i] for i in eligible},
+                {i: transcripts.get(i) for i in eligible},
                 args.confirm_mapping or "",
                 load_adapter,
             )

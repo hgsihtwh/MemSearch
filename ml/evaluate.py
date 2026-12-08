@@ -1,7 +1,8 @@
 """Оценка качества семантического поиска по контрольным запросам MEM-17 (MEM-39).
 
-Каждый запрос векторизуется моделью e5, в pgvector ищутся 100 ближайших фрагментов
-коллекции (``index_cli.search_collection``), ролик оценивается лучшим фрагментом.
+Каждый запрос проходит через рабочую функцию поиска ``ml.search.search`` (MEM-38):
+вектор e5, 200 ближайших фрагментов в pgvector, ролик оценивается лучшим фрагментом,
+подпись — с весом ``CAPTION_WEIGHT`` (MEM-41).
 Считаются Recall@1, Recall@10 (доля запросов с правильным роликом в первой десятке)
 и MRR; запросы без ответа исключаются. Отчёт — JSON с метриками, временем и
 ранжированием каждого запроса.
@@ -22,21 +23,11 @@ import uuid
 from pathlib import Path
 
 from ml.embeddings import MODEL, EmbeddingAdapter
-from ml.index_cli import read_passport, search_collection
+from ml.index_cli import read_passport
 from ml.lexical import calculate_metrics, load_queries
+from ml.search import CANDIDATES, CAPTION_WEIGHT, search
 
 ROOT = Path(__file__).resolve().parents[1]
-CANDIDATES = 100
-
-
-def rank_clips(rows, to_passport):
-    """Collapse nearest chunks into clips, keeping the best chunk of each clip."""
-    ranking = []
-    for row in rows:
-        clip = to_passport[row["clip_id"]]
-        if clip not in ranking:
-            ranking.append(clip)
-    return ranking
 
 
 def _stats(values):
@@ -60,14 +51,13 @@ async def evaluate(connection, collection_id, adapter, root=ROOT):
         for r in rows
         if (r["platform"], r["external_id"]) in identity
     }
-    await search_collection(connection, collection_id, "прогрев", adapter, 10)
+    await search(connection, collection_id, "прогрев", adapter)
     results, timings = [], []
     for query in queries:
-        found = await search_collection(
-            connection, collection_id, query["query"], adapter, CANDIDATES
-        )
+        found = await search(connection, collection_id, query["query"], adapter, limit=10)
         timings.append(found["timing_ms"]["end_to_end"])
-        results.append({**query, "ranking": rank_clips(found["results"], to_passport)[:10]})
+        ranking = [to_passport[r["clip_id"]] for r in found["results"]]
+        results.append({**query, "ranking": ranking})
     metrics = calculate_metrics(results)
     answerable = [r for r in results if r["answers"]]
     metrics["recall_at_1"] = sum(
@@ -102,7 +92,7 @@ async def _main(args, dsn):
         "model": MODEL,
         "model_source": args.model,
         "candidates": CANDIDATES,
-        "clip_score": "best chunk",
+        "clip_score": f"best chunk, caption x{CAPTION_WEIGHT}",
         "model_load_ms": round(load_ms),
         "collection_id": str(args.collection),
     }
