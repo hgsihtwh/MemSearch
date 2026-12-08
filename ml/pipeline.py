@@ -10,7 +10,8 @@
 
 Этапы и статусы ролика: ``transcribing`` (faster-whisper, очистка галлюцинаций и
 таймкодов за концом аудио — те же правила, что у коллекции; текст в кадре — EasyOCR по
-ключевым кадрам ``ml.keyframes``, если переданы ``frames`` и ``ocr_reader``) →
+ключевым кадрам ``ml.keyframes``, если переданы ``frames`` и ``ocr_reader``; векторы
+кадров CLIP для поиска по сцене — если передан ``scene``, MEM-87) →
 ``indexing`` (фрагменты речи, подписи и текста в кадре в pgvector — ролик сразу
 находится поиском) → ``enriching`` (краткое
 описание, 3–5 тегов, ближайшая тема) → ``ready``. Любая ошибка ML-этапа переводит
@@ -155,6 +156,7 @@ async def process_clip(
     ffmpeg="ffmpeg",
     frames=None,
     ocr_reader=None,
+    scene=None,
 ):
     """Все ML-этапы одного ролика; возвращает сводку. Ошибка → status ``failed``."""
     stage = "transcribing"
@@ -177,6 +179,18 @@ async def process_clip(
         )
         ocr_chunks = await index_ocr(connection, collection_id, clip_id, ocr, adapter) if ocr else 0
         ocr_text = " ".join(f["text"] for f in ocr["frames"]) if ocr else None
+        scene_frames = 0
+        if frames and scene is not None:  # MEM-87: векторы кадров для поиска по сцене
+            from ml.scene import index_frames
+
+            ordered = sorted(frames, key=lambda f: f["t"])
+            vectors = scene.embed_images([f["path"] for f in ordered])
+            scene_frames = await index_frames(
+                connection,
+                collection_id,
+                clip_id,
+                [{"t": f["t"], "vector": v} for f, v in zip(ordered, vectors, strict=True)],
+            )
         stage = "enriching"
         await _status(connection, collection_id, clip_id, stage)
         summary, summary_error = None, None
@@ -217,6 +231,7 @@ async def process_clip(
             "segments": len(transcript["segments"]) if transcript else 0,
             "chunks": indexed["chunks"],
             "ocr_chunks": ocr_chunks,
+            "scene_frames": scene_frames,
             "summary": summary,
             "summary_error": summary_error,
             "tags": tags,

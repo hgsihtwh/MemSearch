@@ -73,3 +73,37 @@ def test_asr_error_marks_clip_failed(monkeypatch):
     with pytest.raises(RuntimeError):
         asyncio.run(process_clip(connection, "c", 5, "a.wav", asr_model=object(), adapter=None))
     assert connection.statuses[-1] == ("failed", "transcribing: ffmpeg failed")
+
+
+def test_scene_frames_indexed_when_encoder_given(monkeypatch):
+    connection = FakeConnection()
+    saved = {}
+
+    async def fake_index(*args, **kwargs):
+        return {"chunks": 1}
+
+    async def fake_frames(connection, collection_id, clip_id, frames):
+        saved["frames"] = frames
+        return len(frames)
+
+    async def no_vectors(*args, **kwargs):
+        return {}
+
+    class Scene:
+        def embed_images(self, paths):
+            saved["paths"] = paths
+            return [[0.0] * 512 for _ in paths]
+
+    monkeypatch.setattr(pipeline, "index_collection", fake_index)
+    monkeypatch.setattr(pipeline, "clip_vectors", no_vectors)
+    monkeypatch.setattr("ml.scene.index_frames", fake_frames)
+    frames = [{"t": 3.0, "path": "b.jpg"}, {"t": 0.5, "path": "a.jpg"}]
+    result = asyncio.run(
+        process_clip(
+            connection, "c", 5, None, asr_model=None, adapter=None, frames=frames, scene=Scene()
+        )
+    )
+    assert result["scene_frames"] == 2
+    assert saved["paths"] == ["a.jpg", "b.jpg"]
+    assert [f["t"] for f in saved["frames"]] == [0.5, 3.0]
+    assert connection.statuses[-1] == ("ready", None)

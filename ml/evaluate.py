@@ -25,6 +25,7 @@ from pathlib import Path
 from ml.embeddings import MODEL, EmbeddingAdapter
 from ml.index_cli import read_passport
 from ml.lexical import calculate_metrics, load_queries
+from ml.scene import IMAGE_MODEL, SCENE_OFFSET, TEXT_MODEL
 from ml.search import CANDIDATES, CAPTION_WEIGHT, search
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,7 +40,7 @@ def _stats(values):
     }
 
 
-async def evaluate(connection, collection_id, adapter, root=ROOT):
+async def evaluate(connection, collection_id, adapter, root=ROOT, scene=None):
     passport = read_passport(root / "research/collection/passport.csv")
     queries = load_queries(root, set(passport))
     identity = {(v["platform"], v["external_id"]): k for k, v in passport.items()}
@@ -51,10 +52,12 @@ async def evaluate(connection, collection_id, adapter, root=ROOT):
         for r in rows
         if (r["platform"], r["external_id"]) in identity
     }
-    await search(connection, collection_id, "прогрев", adapter)
+    await search(connection, collection_id, "прогрев", adapter, scene=scene)
     results, timings = [], []
     for query in queries:
-        found = await search(connection, collection_id, query["query"], adapter, limit=10)
+        found = await search(
+            connection, collection_id, query["query"], adapter, limit=10, scene=scene
+        )
         timings.append(found["timing_ms"]["end_to_end"])
         ranking = [to_passport[r["clip_id"]] for r in found["results"]]
         results.append({**query, "ranking": ranking})
@@ -82,17 +85,23 @@ async def _main(args, dsn):
     sentence_transformers = importlib.import_module("sentence_transformers")
     started = time.perf_counter()
     adapter = EmbeddingAdapter(sentence_transformers.SentenceTransformer(args.model))
+    scene = None
+    if args.scene:  # MEM-87: кадры CLIP соревнуются с текстом в выдаче
+        from ml.scene import load_scene_encoder
+
+        scene = load_scene_encoder(args.image_model, args.text_model)
     load_ms = (time.perf_counter() - started) * 1000
     connection = await asyncpg.connect(dsn)
     try:
-        report = await evaluate(connection, args.collection, adapter)
+        report = await evaluate(connection, args.collection, adapter, scene=scene)
     finally:
         await connection.close()
     report["method"] = {
         "model": MODEL,
         "model_source": args.model,
         "candidates": CANDIDATES,
-        "clip_score": f"best chunk, caption x{CAPTION_WEIGHT}",
+        "clip_score": f"best chunk, caption x{CAPTION_WEIGHT}"
+        + (f", scene frames {SCENE_OFFSET} + CLIP similarity" if args.scene else ""),
         "model_load_ms": round(load_ms),
         "collection_id": str(args.collection),
     }
@@ -106,6 +115,9 @@ def main(argv=None):
     parser.add_argument("--collection", type=uuid.UUID, required=True)
     parser.add_argument("--out", type=Path, required=True, help="JSON report path")
     parser.add_argument("--model", default=MODEL, help="e5 model name or local directory")
+    parser.add_argument("--scene", action="store_true", help="include key frames (MEM-87)")
+    parser.add_argument("--image-model", default=IMAGE_MODEL, help="CLIP image model or directory")
+    parser.add_argument("--text-model", default=TEXT_MODEL, help="CLIP text model or directory")
     args = parser.parse_args(argv)
     dsn = os.environ.get("MEMSEARCH_DSN")
     if not dsn:

@@ -37,7 +37,10 @@ def rank_clips(rows, limit, weights=SOURCE_WEIGHTS):
     """Collapse nearest chunks into clips scored by their best weighted fragment."""
     best = {}
     for row in rows:
-        score = (1.0 - float(row["distance"])) * weights.get(row["source"], 1.0)
+        if row.get("score") is not None:
+            score = float(row["score"])  # кадр сцены: оценка уже в шкале текста (ml.scene)
+        else:
+            score = (1.0 - float(row["distance"])) * weights.get(row["source"], 1.0)
         clip_id = row["clip_id"]
         if clip_id not in best or score > best[clip_id]["score"]:
             best[clip_id] = {
@@ -55,11 +58,14 @@ def rank_clips(rows, limit, weights=SOURCE_WEIGHTS):
     return sorted(best.values(), key=lambda item: (-item["score"], item["clip_id"]))[:limit]
 
 
-async def search(connection, collection_id, query, adapter, limit=10, candidates=CANDIDATES):
+async def search(
+    connection, collection_id, query, adapter, limit=10, candidates=CANDIDATES, scene=None
+):
     """Return up to ``limit`` clips for ``query`` with the best fragment and timecode.
 
     ``fragment.start``/``end`` are seconds for speech and ``None`` for the caption.
     ``timing_ms`` separates query encoding from the database round trip.
+    ``scene`` — ``ml.scene.SceneEncoder``: if given, key frames compete too (MEM-87).
     """
     if not isinstance(query, str) or not query.strip():
         raise ValueError("query must be nonempty text")
@@ -71,7 +77,17 @@ async def search(connection, collection_id, query, adapter, limit=10, candidates
     vector = adapter.embed_queries([query.strip()])[0]
     encoded = time.perf_counter()
     literal = "[" + ",".join(str(float(x)) for x in vector) + "]"
-    rows = await connection.fetch(_SQL, collection_id, literal, candidates, sorted(SOURCE_WEIGHTS))
+    rows = [
+        dict(r)
+        for r in await connection.fetch(
+            _SQL, collection_id, literal, candidates, sorted(SOURCE_WEIGHTS)
+        )
+    ]
+    if scene is not None:
+        from ml.scene import scene_rows
+
+        scene_vector = scene.embed_texts([query.strip()])[0]
+        rows += await scene_rows(connection, collection_id, scene_vector)
     finished = time.perf_counter()
     return {
         "results": rank_clips(rows, limit),
