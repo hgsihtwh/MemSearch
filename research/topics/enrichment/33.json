@@ -1,0 +1,27 @@
+{
+  "clip_id": 33,
+  "summary": null,
+  "tags": [
+    {
+      "name": "vpn-соединении",
+      "source": "auto"
+    },
+    {
+      "name": "макс",
+      "source": "auto"
+    },
+    {
+      "name": "тензор",
+      "source": "auto"
+    },
+    {
+      "name": "блокировка",
+      "source": "auto"
+    },
+    {
+      "name": "multihop",
+      "source": "auto"
+    }
+  ],
+  "topic_id": 4
+}

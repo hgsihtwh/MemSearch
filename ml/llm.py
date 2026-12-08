@@ -1,0 +1,110 @@
+"""Клиент языковой модели для описаний (MEM-47) и названий тем (MEM-48).
+
+Kimi (Moonshot AI) через OpenAI-совместимый API российского агрегатора. Модель и адрес
+задаются настройками окружения, поэтому Kimi меняется на DeepSeek или Qwen без правки кода:
+
+    MEMSEARCH_LLM_BASE_URL   например https://<агрегатор>/v1
+    MEMSEARCH_LLM_API_KEY    ключ агрегатора (не хранить в репозитории)
+    MEMSEARCH_LLM_MODEL      имя модели у агрегатора, например moonshotai/kimi-k2
+    MEMSEARCH_LLM_PRICE_IN   ₽ за 1 млн входных токенов (для подсчёта стоимости, необязательно)
+    MEMSEARCH_LLM_PRICE_OUT  ₽ за 1 млн выходных токенов
+
+Без внешних зависимостей (urllib). Повторяет запрос при 429/5xx и сетевых ошибках.
+"""
+
+import json
+import os
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass, field
+
+
+@dataclass
+class Usage:
+    requests: int = 0
+    prompt_tokens: int = 0
+    completion_tokens: int = 0
+
+    def cost_rub(self, price_in, price_out):
+        return (self.prompt_tokens * price_in + self.completion_tokens * price_out) / 1_000_000
+
+
+@dataclass
+class LLMClient:
+    base_url: str
+    api_key: str
+    model: str
+    temperature: float = 0.2
+    max_tokens: int = 200
+    timeout: float = 60.0
+    retries: int = 4
+    price_in: float = 0.0
+    price_out: float = 0.0
+    usage: Usage = field(default_factory=Usage)
+
+    @classmethod
+    def from_env(cls, environ=os.environ):
+        """Клиент из переменных окружения или None, если модель не настроена."""
+        base, key, model = (
+            environ.get("MEMSEARCH_LLM_BASE_URL"),
+            environ.get("MEMSEARCH_LLM_API_KEY"),
+            environ.get("MEMSEARCH_LLM_MODEL"),
+        )
+        if not (base and key and model):
+            return None
+        return cls(
+            base_url=base.rstrip("/"),
+            api_key=key,
+            model=model,
+            price_in=float(environ.get("MEMSEARCH_LLM_PRICE_IN") or 0),
+            price_out=float(environ.get("MEMSEARCH_LLM_PRICE_OUT") or 0),
+        )
+
+    def __call__(self, system, user):
+        return self.chat([{"role": "system", "content": system}, {"role": "user", "content": user}])
+
+    def chat(self, messages):
+        body = json.dumps(
+            {
+                "model": self.model,
+                "messages": messages,
+                "temperature": self.temperature,
+                "max_tokens": self.max_tokens,
+            }
+        ).encode()
+        request = urllib.request.Request(
+            f"{self.base_url}/chat/completions",
+            data=body,
+            headers={
+                "Authorization": f"Bearer {self.api_key}",
+                "Content-Type": "application/json",
+            },
+        )
+        delay, data = 2.0, None
+        for attempt in range(self.retries + 1):
+            try:
+                with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                    data = json.loads(response.read().decode("utf-8"))
+                break
+            except urllib.error.HTTPError as exc:
+                if exc.code not in (429, 500, 502, 503, 504) or attempt == self.retries:
+                    raise RuntimeError(f"LLM HTTP {exc.code}") from exc
+            except (urllib.error.URLError, TimeoutError) as exc:
+                if attempt == self.retries:
+                    raise RuntimeError("LLM unavailable") from exc
+            time.sleep(delay)
+            delay *= 2
+        if data is None:
+            raise RuntimeError("LLM unavailable")
+        usage = data.get("usage") or {}
+        self.usage.requests += 1
+        self.usage.prompt_tokens += int(usage.get("prompt_tokens") or 0)
+        self.usage.completion_tokens += int(usage.get("completion_tokens") or 0)
+        content = data["choices"][0]["message"]["content"]
+        if not isinstance(content, str) or not content.strip():
+            raise RuntimeError("LLM returned an empty answer")
+        return content.strip()
+
+    def cost_rub(self):
+        return self.usage.cost_rub(self.price_in, self.price_out)
