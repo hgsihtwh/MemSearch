@@ -1,0 +1,33 @@
+{
+  "baseline": {
+    "config": "окно 15/7, query:, max, подпись×1.0, гибрид нет",
+    "window": 15,
+    "stride": 7,
+    "prefix": "query:",
+    "aggregation": "max",
+    "caption_weight": 1.0,
+    "hybrid": "нет",
+    "chunks": 740,
+    "recall_at_1": 0.8691588785046729,
+    "recall_at_10": 0.9719626168224299,
+    "mrr": 0.9113707165109034,
+    "missed": "24 25 77"
+  },
+  "best": {
+    "config": "окно 10/5, query:, max, подпись×1.02, гибрид нет",
+    "window": 10,
+    "stride": 5,
+    "prefix": "query:",
+    "aggregation": "max",
+    "caption_weight": 1.02,
+    "hybrid": "нет",
+    "chunks": 991,
+    "recall_at_1": 0.8878504672897196,
+    "recall_at_10": 0.9813084112149533,
+    "mrr": 0.9205607476635514,
+    "missed": "24 25"
+  },
+  "bm25_stemmer": "snowball",
+  "configs_compared": 201,
+  "queries": 110
+}

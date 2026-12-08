@@ -1,8 +1,8 @@
 """Deterministic MEM-76 speech chunking; no embedding or persistence.
 
-``chunk_transcript(transcript, caption=None)`` returns the chunks-schema object.
-The 15-second windows advance by 7 seconds and select whole overlapping ASR
-segments. Consequently chunk timecodes may extend outside the window. Duplicate
+``chunk_transcript(transcript, caption=None, window=WINDOW, stride=STRIDE)``
+returns the chunks-schema object. The windows (10 s with a 5 s stride since
+MEM-41; MEM-76 used 15/7) select whole overlapping ASR segments. Consequently chunk timecodes may extend outside the window. Duplicate
 texts are deduplicated when the same ASR segments occupy consecutive windows.
 Unlike MEM-76, matching caption and speech are kept as separate sources, and
 repeated phrases at different timestamps are retained. Caption cleanup removes
@@ -20,8 +20,9 @@ This module is a pure in-memory API; it does not read or write files or a DB.
 import math
 import re
 
-WINDOW = 15
-STRIDE = 7
+# MEM-41 (research/search_tuning): 10/5 beat 15/7, 20/10 and 30/15 on MEM-17 queries.
+WINDOW = 10
+STRIDE = 5
 
 
 def _clean_caption(caption):
@@ -71,9 +72,11 @@ def _validate_transcript(transcript):
         previous_end = end
 
 
-def chunk_transcript(transcript, caption=None):
+def chunk_transcript(transcript, caption=None, window=WINDOW, stride=STRIDE):
     """Build caption and speech chunks in their embedding-row order."""
     _validate_transcript(transcript)
+    if not (_number(window) and _number(stride) and 0 < stride <= window):
+        raise ValueError("window and stride must be positive, with stride <= window")
     if caption is not None and not isinstance(caption, str):
         raise ValueError("caption must be a string or None")
     clip_id = transcript["clip_id"]
@@ -101,14 +104,14 @@ def chunk_transcript(transcript, caption=None):
         t = 0
         while True:
             indices = tuple(
-                i for i, s in enumerate(segments) if s["end"] > t and s["start"] < t + WINDOW
+                i for i, s in enumerate(segments) if s["end"] > t and s["start"] < t + window
             )
             part = [segments[i] for i in indices]
             text = " ".join(s["text"] for s in part)
             if part and indices != previous_indices:
                 add("speech", part[0]["start"], part[-1]["end"], text)
                 previous_indices = indices
-            if t + WINDOW >= segments[-1]["end"]:
+            if t + window >= segments[-1]["end"]:
                 break
-            t += STRIDE
-    return {"clip_id": clip_id, "chunking": {"window": WINDOW, "stride": STRIDE}, "chunks": chunks}
+            t += stride
+    return {"clip_id": clip_id, "chunking": {"window": window, "stride": stride}, "chunks": chunks}

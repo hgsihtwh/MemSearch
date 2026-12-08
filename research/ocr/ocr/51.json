@@ -1,0 +1,22 @@
+{
+  "clip_id": 51,
+  "model": "easyocr 1.7 ru+en",
+  "frames": [
+    {
+      "t": 0.5,
+      "text": "Healthy Bobles Happier lomorrows Alne Lovt Beltcr"
+    },
+    {
+      "t": 51.9,
+      "text": "ROYAL ~HOOL"
+    },
+    {
+      "t": 72.67,
+      "text": "ЗНАНИН IICIL Шнол"
+    },
+    {
+      "t": 92.1,
+      "text": "ШИАШИ 120 1Q"
+    }
+  ]
+}

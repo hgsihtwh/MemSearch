@@ -1,0 +1,22 @@
+{
+  "clip_id": 25,
+  "model": "easyocr 1.7 ru+en",
+  "frames": [
+    {
+      "t": 0.5,
+      "text": "поглощаю"
+    },
+    {
+      "t": 17.1,
+      "text": "weed ( YOШ MAССА которая"
+    },
+    {
+      "t": 30.23,
+      "text": "то CNOCCHI Jwuil"
+    },
+    {
+      "t": 49.63,
+      "text": "романтичный"
+    }
+  ]
+}

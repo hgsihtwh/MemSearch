@@ -1,0 +1,22 @@
+{
+  "clip_id": 1,
+  "model": "easyocr 1.7 ru+en",
+  "frames": [
+    {
+      "t": 0.5,
+      "text": "Терак-25 Как криворукий программист забанил 6 человек в реальном мире char counter; if (isPlateMoving) coUnter++; if (counter Всё заебись огонь ! ТГК @dead_seniordev"
+    },
+    {
+      "t": 35.67,
+      "text": "Терак-25 Как криворукий программист забанил 6 человек в реальном мире Therao25 Untt Treatment Тлble Therapi room Room intercom emergency camera Tuintable position Control console Printer пап Room [ulotion епаble Beam onfott lght Door DEplaj interlodt siniitches teimln al Figue Tyial Thelac--5 facility ТГК @dead_seniordev"
+    },
+    {
+      "t": 42.63,
+      "text": "Терак-25 Как криворукий программист забанил 6 человек в реальном мире Electron Mode X-Ray Mode ТГК @dead_seniordev"
+    },
+    {
+      "t": 274.23,
+      "text": "DEAD_SENIORDEV"
+    }
+  ]
+}
