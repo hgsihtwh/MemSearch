@@ -60,7 +60,7 @@ def test_search_queries_pgvector_and_returns_top_clips():
     assert [r["clip_id"] for r in found["results"]] == [4]
     sql, args = connection.calls[0]
     assert "<=>" in sql and args[0] == "c" and args[1] == "[1.0,1.0,1.0]"
-    assert args[2] == 200 and args[3] == ["caption", "speech"]
+    assert args[2] == 200 and args[3] == ["caption", "ocr", "speech"]
     assert set(found["timing_ms"]) == {"query_encode", "database", "end_to_end"}
 
 

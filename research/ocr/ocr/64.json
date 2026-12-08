@@ -1,0 +1,10 @@
+{
+  "clip_id": 64,
+  "model": "easyocr 1.7 ru+en",
+  "frames": [
+    {
+      "t": 3.04,
+      "text": "УПКА РEМОНI"
+    }
+  ]
+}

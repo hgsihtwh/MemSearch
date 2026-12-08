@@ -9,8 +9,10 @@
     )
 
 Этапы и статусы ролика: ``transcribing`` (faster-whisper, очистка галлюцинаций и
-таймкодов за концом аудио — те же правила, что у коллекции) → ``indexing`` (фрагменты
-и векторы в pgvector — ролик сразу находится поиском) → ``enriching`` (краткое
+таймкодов за концом аудио — те же правила, что у коллекции; текст в кадре — EasyOCR по
+ключевым кадрам ``ml.keyframes``, если переданы ``frames`` и ``ocr_reader``) →
+``indexing`` (фрагменты речи, подписи и текста в кадре в pgvector — ролик сразу
+находится поиском) → ``enriching`` (краткое
 описание, 3–5 тегов, ближайшая тема) → ``ready``. Любая ошибка ML-этапа переводит
 ролик в ``failed`` с текстом ошибки в ``clips.error`` и пробрасывается воркеру (для
 повторов). Сбой только языковой модели не роняет ролик: описание остаётся пустым и
@@ -22,6 +24,7 @@ import re
 
 from ml.enrichment_db import clip_vectors, save_summary, save_tags
 from ml.index_collection import index_collection
+from ml.ocr import index_ocr, ocr_frames
 from ml.summarize import summarize
 from ml.transcribe import _decode_audio, _segments
 
@@ -150,7 +153,8 @@ async def process_clip(
     llm=None,
     model_name="large-v3",
     ffmpeg="ffmpeg",
-    ocr_text=None,
+    frames=None,
+    ocr_reader=None,
 ):
     """Все ML-этапы одного ролика; возвращает сводку. Ошибка → status ``failed``."""
     stage = "transcribing"
@@ -163,11 +167,16 @@ async def process_clip(
                 asr_model, audio_path, clip_id, model_name=model_name, ffmpeg=ffmpeg
             )
             await _save_segments(connection, clip_id, transcript["segments"])
+        ocr = None
+        if frames and ocr_reader is not None:
+            ocr = ocr_frames(ocr_reader, clip_id, frames)
         stage = "indexing"
         await _status(connection, collection_id, clip_id, stage)
         indexed = await index_collection(
             connection, collection_id, {clip_id: transcript}, {clip_id: clip_id}, adapter
         )
+        ocr_chunks = await index_ocr(connection, collection_id, clip_id, ocr, adapter) if ocr else 0
+        ocr_text = " ".join(f["text"] for f in ocr["frames"]) if ocr else None
         stage = "enriching"
         await _status(connection, collection_id, clip_id, stage)
         summary, summary_error = None, None
@@ -207,6 +216,7 @@ async def process_clip(
             "clip_id": clip_id,
             "segments": len(transcript["segments"]) if transcript else 0,
             "chunks": indexed["chunks"],
+            "ocr_chunks": ocr_chunks,
             "summary": summary,
             "summary_error": summary_error,
             "tags": tags,
