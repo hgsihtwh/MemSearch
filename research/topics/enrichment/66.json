@@ -7,19 +7,11 @@
       "source": "auto"
     },
     {
-      "name": "творог",
+      "name": "еда",
       "source": "auto"
     },
     {
-      "name": "начинка",
-      "source": "auto"
-    },
-    {
-      "name": "консистенция",
-      "source": "auto"
-    },
-    {
-      "name": "разрыхлитель",
+      "name": "синнабон",
       "source": "auto"
     }
   ],

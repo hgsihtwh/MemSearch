@@ -60,3 +60,33 @@ def test_topic_names_from_llm_with_fallback():
         == fallback_name(["рецепт", "творог", "сырник"])
         == ("Рецепт, творог, сырник")
     )
+
+
+def test_parse_tags_normalizes_and_filters():
+    from ml.topics import parse_tags
+
+    answer = (
+        'Вот: ["Рецепт", "творог", "#Выпечка", "главное", "очень длинный тег из слов", "творог"]'
+    )
+    assert parse_tags(answer) == ["рецепт", "творог", "выпечка"]
+    assert parse_tags("не json") is None
+    assert parse_tags('["один"]') is None  # меньше минимума
+
+
+def test_refine_tags_passes_vocabulary_and_survives_errors():
+    from ml.topics import refine_tags
+
+    seen = {}
+
+    def llm(system, user):
+        seen["user"] = user
+        return '["рецепт", "выпечка", "без сахара"]'
+
+    tags = refine_tags(llm, "Сырники без сахара", ["сырник", "творог"], ["рецепт", "спорт"])
+    assert tags == ["рецепт", "выпечка", "без сахара"]
+    assert "Существующие теги: рецепт, спорт" in seen["user"]
+
+    def broken(system, user):
+        raise RuntimeError("429")
+
+    assert refine_tags(broken, "x", ["a"]) is None

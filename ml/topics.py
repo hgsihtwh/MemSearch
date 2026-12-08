@@ -19,6 +19,7 @@ API — тот же клиент, что в MEM-47), она получает к�
 """
 
 import importlib
+import json
 import re
 from collections import Counter
 from functools import lru_cache
@@ -45,6 +46,9 @@ STOPWORDS = set(
     вроде прям прямо реально кстати конечно наверное вот-так ладно окей ок хорошо нормально
     человек время год день штука вещь дело слово видео ролик тикток clip by the a an and of to
     in is it you i this that for on with be are was
+    главное жизнь неделя минута секунда месяц январь февраль март апрель май июнь июль август
+    сентябрь октябрь ноябрь декабрь понедельник вторник среда четверг пятница суббота
+    воскресенье сегодня завтра вчера тема повод итог вопрос ответ момент часть случай место
     """.split()
 )
 _WORD = re.compile(r"[а-яёa-z][а-яёa-z\-]+", re.IGNORECASE)
@@ -258,14 +262,71 @@ def extract_tags(
     return result
 
 
+TAG_PROMPT = (
+    "Ты подбираешь теги для коротких видео в приложении MemSearch: по тегам пользователь "
+    "фильтрует свою коллекцию. Дано описание ролика, слова-кандидаты из его речи и подписи "
+    "и уже существующие теги коллекции. Выбери от {n_min} до {n_max} тегов: о чём ролик "
+    "(тема, предмет, жанр). Правила: строчными буквами, на русском (названия брендов и "
+    "технологий — как пишутся), 1–2 слова, существительное в именительном падеже. "
+    "Если подходит существующий тег — бери его дословно, чтобы теги повторялись между "
+    "роликами. Не бери общие слова (жизнь, главное, вопрос), даты, месяцы, имена людей, "
+    "ники и названия каналов. Ответь только JSON-массивом строк."
+)
+_TAG_OK = re.compile(r"^[a-zа-яё0-9][a-zа-яё0-9+#.\- ]{1,30}$")
+
+
+def parse_tags(answer, n_min=TAGS_MIN, n_max=TAGS_MAX):
+    """Теги из ответа модели (JSON-массив) или None, если ответ не годится."""
+    text = (answer or "").strip()
+    start, end = text.find("["), text.rfind("]")
+    if start < 0 or end <= start:
+        return None
+    try:
+        values = json.loads(text[start : end + 1])
+    except ValueError:
+        return None
+    tags = []
+    for value in values if isinstance(values, list) else []:
+        tag = " ".join(str(value).lower().replace("ё", "е").split()).strip("#.,;: ")
+        if (
+            _TAG_OK.match(tag)
+            and len(tag.split()) <= 2
+            and tag not in STOPWORDS
+            and tag not in tags
+        ):
+            tags.append(tag)
+    tags = tags[:n_max]
+    return tags if len(tags) >= n_min else None
+
+
+def refine_tags(llm, summary, candidates, vocabulary=(), n_min=TAGS_MIN, n_max=TAGS_MAX):
+    """Осмысленные теги от языковой модели из кандидатов ``extract_tags``; None при сбое.
+
+    ``vocabulary`` — существующие теги коллекции (самые частые первыми): модель берёт их
+    дословно, если подходят, поэтому одинаковые темы получают одинаковые теги.
+    """
+    user = (
+        f"Описание: {(summary or '').strip()[:800]}\n"
+        f"Кандидаты: {', '.join(candidates[:20])}\n"
+        f"Существующие теги: {', '.join(list(vocabulary)[:80]) or 'нет'}"
+    )
+    try:
+        answer = llm(TAG_PROMPT.format(n_min=n_min, n_max=n_max), user)
+    except Exception:  # noqa: BLE001 — сбой модели: остаются теги extract_tags
+        return None
+    return parse_tags(answer, n_min, n_max)
+
+
 def fallback_name(keywords):
     return ", ".join(keywords[:3]).capitalize() if keywords else "Без названия"
 
 
 NAME_PROMPT = (
     "Ты называешь тематические подборки коротких видео в приложении MemSearch. "
-    "По ключевым словам и подписям роликов придумай короткое понятное название темы "
-    "на русском: 1–4 слова, без кавычек, эмодзи и точки в конце. Ответь только названием."
+    "По ключевым словам и описаниям роликов придумай короткое понятное название темы "
+    "на русском: 1–4 слова, без кавычек, эмодзи и точки в конце. Название должно описывать "
+    "то общее, что есть у большинства роликов; не используй слова «разное», «разные темы», "
+    "«контент», «видео». Ответь только названием."
 )
 
 
@@ -275,9 +336,9 @@ def name_topics(topics, captions, llm=None):
         name = None
         if llm is not None:
             examples = "\n".join(
-                f"- {(captions.get(c) or '').strip()[:150]}" for c in topic["clip_ids"][:6]
+                f"- {(captions.get(c) or '').strip()[:300]}" for c in topic["clip_ids"][:8]
             )
-            user = f"Ключевые слова: {', '.join(topic['keywords'])}\nПодписи роликов:\n{examples}"
+            user = f"Ключевые слова: {', '.join(topic['keywords'])}\nРолики:\n{examples}"
             try:
                 name = llm(NAME_PROMPT, user).strip().strip("«»\"'. ")[:60] or None
             except Exception:  # noqa: BLE001 — сбой модели не должен ломать пересчёт тем

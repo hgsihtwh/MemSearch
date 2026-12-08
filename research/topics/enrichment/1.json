@@ -7,19 +7,11 @@
       "source": "auto"
     },
     {
-      "name": "therac",
+      "name": "медицина",
       "source": "auto"
     },
     {
-      "name": "режим электрон",
-      "source": "auto"
-    },
-    {
-      "name": "пушка",
-      "source": "auto"
-    },
-    {
-      "name": "байт",
+      "name": "безопасность",
       "source": "auto"
     }
   ],

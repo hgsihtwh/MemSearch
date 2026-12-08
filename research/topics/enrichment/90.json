@@ -7,19 +7,15 @@
       "source": "auto"
     },
     {
-      "name": "зарплата",
+      "name": "профессия",
       "source": "auto"
     },
     {
-      "name": "хирург",
+      "name": "месть",
       "source": "auto"
     },
     {
-      "name": "тетушка",
-      "source": "auto"
-    },
-    {
-      "name": "живой",
+      "name": "отношения",
       "source": "auto"
     }
   ],

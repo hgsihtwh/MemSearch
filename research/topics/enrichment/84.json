@@ -7,19 +7,11 @@
       "source": "auto"
     },
     {
-      "name": "масса тонна",
-      "source": "auto"
-    },
-    {
-      "name": "доллар второе",
-      "source": "auto"
-    },
-    {
       "name": "карьер",
       "source": "auto"
     },
     {
-      "name": "работа рудник",
+      "name": "техника",
       "source": "auto"
     }
   ],

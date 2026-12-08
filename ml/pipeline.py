@@ -221,6 +221,19 @@ async def process_clip(
                 targets=[clip_id],
             )
             tags = found[clip_id]
+            if llm is not None:  # MEM-48: осмысленные теги, по возможности уже знакомые коллекции
+                from ml.topics import refine_tags
+
+                vocabulary = [
+                    r["name"]
+                    for r in await connection.fetch(
+                        "SELECT tags.name FROM tags JOIN clip_tags ON clip_tags.tag_id = tags.id "
+                        "WHERE tags.collection_id = $1 GROUP BY tags.name "
+                        "ORDER BY count(*) DESC, tags.name LIMIT 80",
+                        collection_id,
+                    )
+                ]
+                tags = refine_tags(llm, summary, tags, vocabulary) or tags
             await save_tags(connection, collection_id, {clip_id: tags})
             topic = await assign_topic(connection, collection_id, clip_id, vectors[clip_id])
         else:
