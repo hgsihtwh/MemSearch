@@ -1,0 +1,12 @@
+{
+  "model": "qwen/qwen3.8-flash",
+  "described": 91,
+  "nothing_to_describe": [],
+  "failed": [],
+  "requests": 45,
+  "prompt_tokens": 19886,
+  "completion_tokens": 2486,
+  "cost_rub": 0.45,
+  "cost_per_clip_rub": 0.01,
+  "cost_2000_clips_rub": 20.0
+}

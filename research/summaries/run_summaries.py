@@ -1,6 +1,7 @@
-"""MEM-47: краткие описания роликов демонстрационной коллекции (Kimi через агрегатор).
+"""MEM-47: краткие описания роликов демонстрационной коллекции (языковая модель через агрегатор).
 
-Нужны переменные MEMSEARCH_LLM_* (см. ml/llm.py). Описание дописывается в
+Нужны переменные MEMSEARCH_LLM_* (см. ml/llm.py). Модели передаются подпись, речь и текст
+в кадре (research/ocr/ocr, MEM-58). Описание дописывается в
 research/topics/enrichment/{id}.json (поле summary, схема enrichment). Уже готовые
 описания не пересчитываются без --overwrite, так что прерванный запуск можно
 продолжить. В конце печатается стоимость и пишется review.csv — 20 случайных
@@ -25,6 +26,7 @@ from ml.summarize import summarize  # noqa: E402
 OUT = Path(__file__).resolve().parent
 ENRICHMENT = ROOT / "research/topics/enrichment"
 TRANSCRIPTS = ROOT / "research/transcription/transcripts"
+OCR = ROOT / "research/ocr/ocr"
 
 
 def main():
@@ -54,8 +56,13 @@ def main():
         if transcript.exists():
             segments = json.loads(transcript.read_text(encoding="utf-8"))["segments"]
             speech = " ".join(s["text"] for s in segments)
+        ocr_path = OCR / f"{clip}.json"
+        ocr_text = None
+        if ocr_path.exists():
+            frames = json.loads(ocr_path.read_text(encoding="utf-8"))["frames"]
+            ocr_text = " | ".join(f["text"] for f in frames if f["text"]) or None
         try:
-            item["summary"] = summarize(llm, captions.get(clip), speech)
+            item["summary"] = summarize(llm, captions.get(clip), speech, ocr_text)
         except RuntimeError as exc:
             failed.append((clip, str(exc)))
             continue
