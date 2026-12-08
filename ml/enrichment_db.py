@@ -63,11 +63,16 @@ async def save_topics(connection, collection_id, topics):
         await connection.execute(
             "SELECT id FROM clips WHERE collection_id = $1 ORDER BY id FOR UPDATE", collection_id
         )
+        # Postgres не разрешает FOR UPDATE вместе с GROUP BY: сначала блокируем темы,
+        # потом отдельно собираем участников (ролики уже заблокированы выше).
+        await connection.execute(
+            "SELECT id FROM topics WHERE collection_id = $1 ORDER BY id FOR UPDATE", collection_id
+        )
         old_rows = await connection.fetch(
             "SELECT topics.id, topics.name_source, "
             "COALESCE(array_agg(clips.id) FILTER (WHERE clips.id IS NOT NULL), '{}') AS members "
             "FROM topics LEFT JOIN clips ON clips.topic_id = topics.id "
-            "WHERE topics.collection_id = $1 GROUP BY topics.id FOR UPDATE OF topics",
+            "WHERE topics.collection_id = $1 GROUP BY topics.id",
             collection_id,
         )
         old = {r["id"]: set(r["members"]) for r in old_rows}
