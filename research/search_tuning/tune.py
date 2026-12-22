@@ -26,7 +26,7 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from ml import chunking  # noqa: E402
+from ml.chunking import chunk_transcript  # noqa: E402
 from ml.lexical import calculate_metrics, load_queries  # noqa: E402
 
 OUT = Path(__file__).resolve().parent
@@ -49,7 +49,6 @@ def read_collection():
 
 
 def build_chunks(captions, transcripts, window, stride):
-    chunking.WINDOW, chunking.STRIDE = window, stride
     rows = []
     for clip in sorted(captions):
         transcript = transcripts.get(clip) or {
@@ -59,9 +58,9 @@ def build_chunks(captions, transcripts, window, stride):
             "duration": 0,
             "segments": [],
         }
-        for chunk in chunking.chunk_transcript(transcript, captions[clip])["chunks"]:
+        chunks = chunk_transcript(transcript, captions[clip], window=window, stride=stride)
+        for chunk in chunks["chunks"]:
             rows.append((clip, chunk["source"], chunk["text"]))
-    chunking.WINDOW, chunking.STRIDE = 15, 7
     return rows
 
 

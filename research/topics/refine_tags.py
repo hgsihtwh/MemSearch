@@ -3,8 +3,8 @@
 Первый проход (run_topics.py) давал теги-ключевые слова: много общих слов («главное»,
 «октябрь»), имён и ников, почти без повторов между роликами (375 разных тегов на 91
 ролик). Здесь модель (ml.topics.refine_tags) выбирает 3–5 осмысленных тегов из
-кандидатов ролика, предпочитая уже выбранные для коллекции, а темы получают новые
-названия по описаниям роликов (MEM-47), а не по подписям.
+кандидатов ролика, предпочитая уже выбранные для коллекции, а темы с
+--rename-topics получают новые названия по описаниям роликов (MEM-47).
 
     # MEMSEARCH_LLM_* — см. ml/llm.py
     python -m research.topics.refine_tags
@@ -13,6 +13,7 @@
 tags_refined.csv «было → стало» для ручной проверки.
 """
 
+import argparse
 import csv
 import json
 import sys
@@ -27,6 +28,8 @@ HERE = Path(__file__).resolve().parent
 ENRICHMENT = HERE / "enrichment"
 TRANSCRIPTS = ROOT / "research/transcription/transcripts"
 OCR = ROOT / "research/ocr/ocr"
+ANSWER = "Ок? (да/нет, комментарий)"
+NO_TOPIC = "— (без темы)"
 
 
 def load_texts():
@@ -43,8 +46,39 @@ def load_texts():
     return texts
 
 
+def save_review(rows, topics):
+    """Обновить таблицу проверки; ответы по роликам с прежними тегами и темой сохраняются."""
+    path = HERE / "tags_refined.csv"
+    columns = ["№", "Теги было", "Теги стало", "Тема была", "Тема стала", ANSWER]
+    table = {}
+    if path.exists():
+        with path.open(encoding="utf-8-sig", newline="") as f:
+            table = {int(r["№"]): r for r in csv.DictReader(f)}
+    names = {c: t["name"] for t in topics for c in t["clip_ids"]}
+    for clip, old, new in rows:
+        previous = table.get(clip, {})
+        topic = names.get(clip, NO_TOPIC)
+        same = (previous.get("Теги стало"), previous.get("Тема стала")) == (new, topic)
+        table[clip] = {
+            "№": clip,
+            "Теги было": previous.get("Теги было") or old,
+            "Теги стало": new,
+            "Тема была": previous.get("Тема была") or topic,
+            "Тема стала": topic,
+            ANSWER: previous.get(ANSWER, "") if same else "",
+        }
+    with path.open("w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.DictWriter(f, columns)
+        writer.writeheader()
+        writer.writerows(table[c] for c in sorted(table))
+
+
 def main():
     sys.stdout.reconfigure(encoding="utf-8")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--clips", type=int, nargs="+", help="пересчитать только эти ролики")
+    parser.add_argument("--rename-topics", action="store_true", help="и названия тем")
+    args = parser.parse_args()
     llm = LLMClient.from_env()
     if llm is None:
         print("MEMSEARCH_LLM_* must be set", file=sys.stderr)
@@ -68,6 +102,10 @@ def main():
         items, key=lambda c: (items[c].get("topic_id") is None, items[c].get("topic_id") or 0, c)
     )
     vocabulary, rows, failed = Counter(), [], []
+    if args.clips:  # теги остальных роликов — готовый словарь коллекции
+        order = [c for c in order if c in args.clips]
+        for clip in items.keys() - set(args.clips):
+            vocabulary.update(t["name"] for t in items[clip].get("tags", []))
     for clip in order:
         item = items[clip]
         old = [t["name"] for t in item.get("tags", []) if t.get("source") == "auto"]
@@ -94,14 +132,12 @@ def main():
     summaries = {c: items[c].get("summary") or "" for c in items}
     before = {t["topic_id"]: t["name"] for t in topics}
     auto = [t for t in topics if t.get("name_source", "auto") == "auto"]
-    name_topics(auto, summaries, llm)
+    if args.rename_topics:
+        name_topics(auto, summaries, llm)
     (HERE / "topics.json").write_text(
         json.dumps(topics, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
     )
-    with (HERE / "tags_refined.csv").open("w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.writer(f)
-        writer.writerow(["№", "Было", "Стало"])
-        writer.writerows(sorted(rows))
+    save_review(rows, topics)
     report = {
         "clips": len(rows),
         "llm_failed": failed,

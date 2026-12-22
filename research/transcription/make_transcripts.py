@@ -10,7 +10,8 @@
   очистки сегментов не осталось — ``segments: []``, т. е. речь не обнаружена;
 - пишет ``report.csv``: статус каждого ролика коллекции и флаг ``no_speech``.
 
-Исходные файлы MEM-76 не изменяются. Запуск из корня репозитория:
+Ролики, у которых в MEM-76 распознали не ту дорожку, берутся из ``rerun/``
+(``retranscribe.py``). Исходные файлы MEM-76 не изменяются. Запуск из корня репозитория:
 
     python research/transcription/make_transcripts.py
 """
@@ -30,6 +31,7 @@ PASSPORT = ROOT / "research/collection/passport.csv"
 DOWNLOAD_REPORT = ROOT / "research/download/results/report.csv"
 SOURCE = ROOT / "research/embeddings_check/results/transcripts"
 HERE = Path(__file__).resolve().parent
+RERUN = HERE / "rerun"
 OUT = HERE / "transcripts"
 REPORT = HERE / "report.csv"
 
@@ -59,7 +61,7 @@ def load_downloads():
 
 def load_sources():
     sources = {}
-    for path in SOURCE.glob("*.json"):
+    for path in [*SOURCE.glob("*.json"), *RERUN.glob("*.json")]:  # rerun заменяет исходный
         item = json.loads(path.read_text(encoding="utf-8"))
         if item["clip_id"] != int(path.stem):
             raise ValueError(f"clip_id не совпадает с именем файла: {path}")
@@ -77,7 +79,11 @@ def clean(transcript):
     """
     duration = transcript["duration"]
     kept, stats = [], {"hallucinations": 0, "beyond_audio": 0, "clipped": 0}
+    previous = (0.0, 0.0)
     for segment in transcript["segments"]:
+        start, end = segment["start"], min(segment["end"], duration)
+        if start < duration and (start >= end or start < previous[0] or end < previous[1]):
+            continue  # нулевая длина или нарушение порядка: такой сегмент не проходит проверку
         if is_hallucination(segment["text"]):
             stats["hallucinations"] += 1
         elif segment["start"] >= duration:
@@ -85,8 +91,10 @@ def clean(transcript):
         elif segment["end"] > duration:
             stats["clipped"] += 1
             kept.append({**segment, "end": duration})
+            previous = (start, end)
         else:
             kept.append(segment)
+            previous = (start, end)
     return {**transcript, "segments": kept}, stats
 
 

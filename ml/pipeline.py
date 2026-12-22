@@ -91,7 +91,8 @@ async def _status(connection, collection_id, clip_id, status, error=None):
     )
 
 
-async def _save_segments(connection, clip_id, segments):
+async def save_segments(connection, clip_id, segments):
+    """Заменить распознанные сегменты речи ролика; субтитры платформы не трогаются."""
     async with connection.transaction():
         await connection.execute(
             "DELETE FROM transcript_segments WHERE clip_id = $1 AND source = 'asr'", clip_id
@@ -132,10 +133,33 @@ async def assign_topic(connection, collection_id, clip_id, vector):
     return best
 
 
+async def choose_existing_topic(connection, collection_id, clip_id, llm, summary, caption):
+    """Тема из уже существующих, выбранная моделью; сбой — ``RuntimeError``."""
+    from ml.topics import choose_topic
+
+    rows = await connection.fetch(
+        "SELECT id, name FROM topics WHERE collection_id = $1 AND NOT EXISTS (SELECT 1 FROM "
+        "topic_exclusions e WHERE e.topic_id = topics.id AND e.clip_id = $2) ORDER BY id",
+        collection_id,
+        clip_id,
+    )
+    topics = {r["name"]: r["id"] for r in rows}
+    name = choose_topic(llm, summary, caption, list(topics)) if topics else None
+    topic_id = topics.get(name)
+    await connection.execute(
+        "UPDATE clips SET topic_id = $3 WHERE collection_id = $1 AND id = $2",
+        collection_id,
+        clip_id,
+        topic_id,
+    )
+    return topic_id
+
+
 async def _collection_texts(connection, collection_id):
     rows = await connection.fetch(
         "SELECT clips.id, concat_ws(' ', clips.title, clips.caption, "
-        "string_agg(s.text, ' ' ORDER BY s.start)) AS text FROM clips "
+        "string_agg(s.text, ' ' ORDER BY s.start), (SELECT string_agg(o.text, ' ') FROM chunks o "
+        "WHERE o.clip_id = clips.id AND o.source = 'ocr')) AS text FROM clips "
         "LEFT JOIN transcript_segments s ON s.clip_id = clips.id "
         "WHERE clips.collection_id = $1 GROUP BY clips.id",
         collection_id,
@@ -168,7 +192,7 @@ async def process_clip(
             transcript = transcribe_audio(
                 asr_model, audio_path, clip_id, model_name=model_name, ffmpeg=ffmpeg
             )
-            await _save_segments(connection, clip_id, transcript["segments"])
+            await save_segments(connection, clip_id, transcript["segments"])
         ocr = None
         if frames and ocr_reader is not None:
             ocr = ocr_frames(ocr_reader, clip_id, frames)
@@ -200,7 +224,7 @@ async def process_clip(
             )
         stage = "enriching"
         await _status(connection, collection_id, clip_id, stage)
-        summary, summary_error = None, None
+        summary, summary_error, caption = None, None, None
         if llm is not None:
             row = await connection.fetchrow(
                 "SELECT title, caption FROM clips WHERE collection_id = $1 AND id = $2",
@@ -242,9 +266,22 @@ async def process_clip(
                 ]
                 tags = refine_tags(llm, summary, tags, vocabulary) or tags
             await save_tags(connection, collection_id, {clip_id: tags})
-            topic = await assign_topic(connection, collection_id, clip_id, vectors[clip_id])
-        else:
+            try:
+                if llm is None:
+                    raise RuntimeError("LLM is not configured")
+                topic = await choose_existing_topic(
+                    connection, collection_id, clip_id, llm, summary, caption
+                )
+            except RuntimeError:  # без модели — ближайшая тема по векторам
+                topic = await assign_topic(connection, collection_id, clip_id, vectors[clip_id])
+        else:  # ни речи, ни подписи, ни текста: старые автотеги и тема больше не верны
             topic = None
+            await save_tags(connection, collection_id, {clip_id: []})
+            await connection.execute(
+                "UPDATE clips SET topic_id = NULL WHERE collection_id = $1 AND id = $2",
+                collection_id,
+                clip_id,
+            )
         await _status(connection, collection_id, clip_id, "ready")
         return {
             "clip_id": clip_id,

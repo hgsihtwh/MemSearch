@@ -2,7 +2,7 @@
   "clip_id": 73,
   "model": "faster-whisper large-v3",
   "language": "ru",
-  "duration": 38.48,
+  "duration": 25.75,
   "segments": [
     {
       "start": 0.0,

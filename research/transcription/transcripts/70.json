@@ -2,16 +2,16 @@
   "clip_id": 70,
   "model": "faster-whisper large-v3",
   "language": "ru",
-  "duration": 29.54,
+  "duration": 15.0,
   "segments": [
     {
       "start": 0.3,
-      "end": 2.92,
+      "end": 2.96,
       "text": "Ой, смотрите, солнышко выглянуло."
     },
     {
       "start": 4.08,
-      "end": 6.84,
+      "end": 6.82,
       "text": "Нет, ёжик, это же кара небесная."
     }
   ]

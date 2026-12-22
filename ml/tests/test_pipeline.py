@@ -96,6 +96,7 @@ def test_scene_frames_indexed_when_encoder_given(monkeypatch):
 
     monkeypatch.setattr(pipeline, "index_collection", fake_index)
     monkeypatch.setattr(pipeline, "clip_vectors", no_vectors)
+    monkeypatch.setattr(pipeline, "save_tags", no_vectors)
     monkeypatch.setattr("ml.scene.index_frames", fake_frames)
     frames = [{"t": 3.0, "path": "b.jpg"}, {"t": 0.5, "path": "a.jpg"}]
     result = asyncio.run(
@@ -120,7 +121,7 @@ def test_clip_without_speech_needs_text_on_screen(monkeypatch, texts, allowed):
     async def fake_ocr(*args):
         return len(texts)
 
-    async def no_vectors(*args):
+    async def no_vectors(*args, **kwargs):
         return {}
 
     ocr = {"frames": [{"t": 0.5, "text": text} for text in texts]}
@@ -128,6 +129,7 @@ def test_clip_without_speech_needs_text_on_screen(monkeypatch, texts, allowed):
     monkeypatch.setattr(pipeline, "ocr_frames", lambda *args: ocr)
     monkeypatch.setattr(pipeline, "index_ocr", fake_ocr)
     monkeypatch.setattr(pipeline, "clip_vectors", no_vectors)
+    monkeypatch.setattr(pipeline, "save_tags", no_vectors)
     frames = [{"t": 0.5, "path": "a.jpg"}]
     asyncio.run(
         process_clip(

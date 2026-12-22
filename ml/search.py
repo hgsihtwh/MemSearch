@@ -33,6 +33,22 @@ _SQL = (
 )
 
 
+async def nearest_chunks(connection, sql, candidates, *args):
+    """Ближайшие фрагменты по HNSW-индексу без потери строк на фильтрах.
+
+    По умолчанию индекс отдаёт около 40 соседей по всей таблице, и только потом
+    применяются фильтры коллекции и источника: маленькая коллекция среди чужих
+    роликов получила бы неполную выдачу. ``iterative_scan`` (pgvector 0.8) добирает строки.
+    """
+    async with connection.transaction():
+        await connection.execute(
+            "SELECT set_config('hnsw.ef_search', $1, true), "
+            "set_config('hnsw.iterative_scan', 'strict_order', true)",
+            str(min(max(candidates, 40), 1000)),
+        )
+        return await connection.fetch(sql, *args)
+
+
 def rank_clips(rows, limit, weights=SOURCE_WEIGHTS):
     """Collapse nearest chunks into clips scored by their best weighted fragment."""
     best = {}
@@ -79,8 +95,14 @@ async def search(
     literal = "[" + ",".join(str(float(x)) for x in vector) + "]"
     rows = [
         dict(r)
-        for r in await connection.fetch(
-            _SQL, collection_id, literal, candidates, sorted(SOURCE_WEIGHTS)
+        for r in await nearest_chunks(
+            connection,
+            _SQL,
+            candidates,
+            collection_id,
+            literal,
+            candidates,
+            sorted(SOURCE_WEIGHTS),
         )
     ]
     if scene is not None:

@@ -186,4 +186,5 @@ async def index_collection(
             "VALUES ($1, $2, $3, $4, $5, $6, $7::vector, to_tsvector('russian', $6))",
             payload,
         )
-    return {"clips": len(clips), "chunks": len(payload)}
+    empty = sorted(set(clips) - {row[0] for row in payload})
+    return {"clips": len(clips), "chunks": len(payload), "empty": empty}

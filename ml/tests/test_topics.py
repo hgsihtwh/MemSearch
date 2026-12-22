@@ -54,6 +54,10 @@ def test_topic_names_from_llm_with_fallback():
     def broken(system, user):
         raise RuntimeError("down")
 
+    previous = topics[0]["name"]
+    name_topics(topics, {}, broken)
+    assert topics[0]["name"] == previous  # сбой не портит готовое название
+    del topics[0]["name"]
     name_topics(topics, {}, broken)
     assert (
         topics[0]["name"]
@@ -90,3 +94,26 @@ def test_refine_tags_passes_vocabulary_and_survives_errors():
         raise RuntimeError("429")
 
     assert refine_tags(broken, "x", ["a"]) is None
+
+
+def test_propose_topics_drops_vague_and_duplicate_names():
+    from ml.topics import propose_topics
+
+    names = propose_topics(
+        lambda system, user: '["Рецепты", "рецепты", "Разное", "Стендап и юмор"]', ["Сырники"]
+    )
+    assert names == ["Рецепты", "Стендап и юмор"]
+    with pytest.raises(RuntimeError):
+        propose_topics(lambda system, user: "не знаю", ["Сырники"])
+    with pytest.raises(RuntimeError):
+        propose_topics(lambda system, user: '[{"name": "Рецепты"}, {"name": "Юмор"}]', ["x"])
+
+
+def test_choose_topic_returns_known_name_or_none():
+    from ml.topics import choose_topic
+
+    names = ["Рецепты", "Стендап и юмор"]
+    assert choose_topic(lambda s, u: "«стендап и юмор».", "Комик", None, names) == names[1]
+    assert choose_topic(lambda s, u: "Нет.", "Арбуз", None, names) is None
+    with pytest.raises(RuntimeError):
+        choose_topic(lambda s, u: "Музыка", "Песня", None, names)

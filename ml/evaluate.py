@@ -59,7 +59,8 @@ async def evaluate(connection, collection_id, adapter, root=ROOT, scene=None):
             connection, collection_id, query["query"], adapter, limit=10, scene=scene
         )
         timings.append(found["timing_ms"]["end_to_end"])
-        ranking = [to_passport[r["clip_id"]] for r in found["results"]]
+        # Ролик не из паспорта занимает своё место в выдаче, но ответом быть не может.
+        ranking = [to_passport.get(r["clip_id"], -r["clip_id"]) for r in found["results"]]
         results.append({**query, "ranking": ranking})
     metrics = calculate_metrics(results)
     answerable = [r for r in results if r["answers"]]

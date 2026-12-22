@@ -7,13 +7,17 @@
       "source": "auto"
     },
     {
-      "name": "образование",
+      "name": "обман",
       "source": "auto"
     },
     {
-      "name": "обман",
+      "name": "ии",
+      "source": "auto"
+    },
+    {
+      "name": "сериал",
       "source": "auto"
     }
   ],
-  "topic_id": 3
+  "topic_id": null
 }

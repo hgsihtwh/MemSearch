@@ -1,0 +1,13 @@
+{
+  "clip_id": 52,
+  "model": "faster-whisper large-v3",
+  "language": "ru",
+  "duration": 7.04,
+  "segments": [
+    {
+      "start": 0.43,
+      "end": 1.75,
+      "text": "Субтитры создавал DimaTorzok"
+    }
+  ]
+}

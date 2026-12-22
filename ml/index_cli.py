@@ -18,6 +18,7 @@ from urllib.parse import urlsplit
 from ml import chunking
 from ml.chunking import chunk_transcript
 from ml.index_collection import _unique_object, index_collection
+from ml.search import nearest_chunks
 
 
 def read_passport(path):
@@ -135,7 +136,14 @@ async def index_selected(
             ):
                 raise ValueError("mapping changed")
         adapter = adapter_factory()
-        return await index_collection(connection, collection_id, transcripts, mapping, adapter)
+        # Ролик без речи и подписи не срывает индексацию остальных: его находят по
+        # тексту в кадре и сцене, а номер попадает в отчёт.
+        report = await index_collection(
+            connection, collection_id, transcripts, mapping, adapter, allow_empty=True
+        )
+        numbers = {db_id: identifier for identifier, db_id in mapping.items()}
+        report["without_chunks"] = sorted(numbers[i] for i in report.pop("empty"))
+        return report
 
 
 async def resolve_mapping(connection, collection_id, passport):
@@ -184,13 +192,15 @@ async def search_collection(connection, collection_id, query, adapter, limit):
     vector = adapter.embed_queries([query])[0]
     encoded = time.perf_counter()
     literal = "[" + ",".join(str(float(x)) for x in vector) + "]"
-    records = await connection.fetch(
+    records = await nearest_chunks(
+        connection,
         'SELECT clips.id AS clip_id, clips.url, chunks.source, chunks.start, chunks."end", '
         "chunks.text, chunks.embedding <=> $2::vector AS distance "
         "FROM chunks JOIN clips ON clips.id = chunks.clip_id "
         "WHERE clips.collection_id = $1 AND chunks.embedding IS NOT NULL "
         "AND chunks.source IN ('caption', 'speech') "
         "ORDER BY chunks.embedding <=> $2::vector LIMIT $3",
+        limit,
         collection_id,
         literal,
         limit,

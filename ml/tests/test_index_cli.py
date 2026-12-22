@@ -114,6 +114,18 @@ def test_search_filters_collection_returns_url_time_and_measures_encode():
             return v
 
     class Connection:
+        def transaction(self):
+            return self
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def execute(self, sql, *args):
+            assert "hnsw.ef_search" in sql
+
         async def fetch(self, sql, collection, vector, limit):
             assert "collection_id = $1" in sql
             assert "<=>" in sql and limit == 5 and collection == "collection"
@@ -166,11 +178,12 @@ def test_index_success_delegates_only_confirmed_clips(monkeypatch):
         async def fetch(self, sql, collection, ids):
             return [{"id": 40, "platform": "tiktok", "external_id": "123", "url": "u"}]
 
-    async def index(connection, collection, transcripts, mapping, adapter):
+    async def index(connection, collection, transcripts, mapping, adapter, *, allow_empty):
+        assert allow_empty
         captured.update(
             collection=collection, transcripts=transcripts, mapping=mapping, adapter=adapter
         )
-        return {"clips": 1, "chunks": 2}
+        return {"clips": 1, "chunks": 2, "empty": [40]}
 
     monkeypatch.setattr(index_cli, "index_collection", index)
     passport = {1: {"platform": "tiktok", "external_id": "123", "url": "u"}}
@@ -187,7 +200,7 @@ def test_index_success_delegates_only_confirmed_clips(monkeypatch):
             lambda: "adapter",
         )
     )
-    assert out == {"clips": 1, "chunks": 2}
+    assert out == {"clips": 1, "chunks": 2, "without_chunks": [1]}
     assert captured == {
         "collection": "collection",
         "transcripts": {1: transcript()},

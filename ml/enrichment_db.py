@@ -37,13 +37,15 @@ def match_topics(old, new, threshold=MATCH_JACCARD):
 
 
 async def clip_vectors(connection, collection_id):
-    """Средний вектор фрагментов речи и подписи каждого ролика коллекции (для BERTopic)."""
+    """Средний вектор речи и подписи каждого ролика; если их нет — текста в кадре."""
     import numpy as np
 
     rows = await connection.fetch(
         "SELECT chunks.clip_id, AVG(chunks.embedding)::text AS vector FROM chunks "
         "JOIN clips ON clips.id = chunks.clip_id WHERE clips.collection_id = $1 "
-        "AND chunks.embedding IS NOT NULL AND chunks.source IN ('caption', 'speech') "
+        "AND chunks.embedding IS NOT NULL AND (chunks.source IN ('caption', 'speech') "
+        "OR (chunks.source = 'ocr' AND NOT EXISTS (SELECT 1 FROM chunks c "
+        "WHERE c.clip_id = chunks.clip_id AND c.source IN ('caption', 'speech')))) "
         "GROUP BY chunks.clip_id",
         collection_id,
     )
@@ -172,7 +174,8 @@ async def save_tags(connection, collection_id, tags):
         await connection.execute(
             "DELETE FROM tags WHERE collection_id = $1 "
             "AND NOT EXISTS (SELECT 1 FROM clip_tags WHERE clip_tags.tag_id = tags.id) "
-            "AND NOT EXISTS (SELECT 1 FROM topic_tags WHERE topic_tags.tag_id = tags.id)",
+            "AND NOT EXISTS (SELECT 1 FROM topic_tags WHERE topic_tags.tag_id = tags.id) "
+            "AND NOT EXISTS (SELECT 1 FROM playlist_tags WHERE playlist_tags.tag_id = tags.id)",
             collection_id,
         )
     return {"clips": len(clips), "tags": len(names)}

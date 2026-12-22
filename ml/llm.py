@@ -42,7 +42,7 @@ class LLMClient:
     api_key: str
     model: str
     temperature: float = 0.2
-    max_tokens: int = 200
+    max_tokens: int = 500
     timeout: float = 60.0
     retries: int = 4
     price_in: float = 0.0
@@ -115,6 +115,8 @@ class LLMClient:
             content = data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError) as exc:
             raise RuntimeError("LLM returned an unexpected answer") from exc
+        if data["choices"][0].get("finish_reason") == "length":
+            raise RuntimeError("LLM answer was cut off by max_tokens")
         if not isinstance(content, str) or not content.strip():
             raise RuntimeError("LLM returned an empty answer")
         return content.strip()

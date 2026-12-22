@@ -5,9 +5,10 @@
 research/topics/enrichment/{id}.json (поле summary, схема enrichment). Уже готовые
 описания не пересчитываются без --overwrite, так что прерванный запуск можно
 продолжить. В конце печатается стоимость и пишется review.csv — 20 случайных
-описаний с подписью и началом транскрипта для ручной проверки на выдуманные факты.
+описаний с подписью и началом транскрипта для ручной проверки на выдуманные факты;
+ответы проверяющего сохраняются, пока описание не изменилось.
 
-    python research/summaries/run_summaries.py [--limit N] [--overwrite]
+    python research/summaries/run_summaries.py [--limit N] [--overwrite] [--clips 4 15 24]
 """
 
 import argparse
@@ -34,6 +35,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--limit", type=int, default=None)
     parser.add_argument("--overwrite", action="store_true")
+    parser.add_argument("--clips", type=int, nargs="+", help="пересчитать только эти ролики")
     args = parser.parse_args()
     llm = LLMClient.from_env()
     if llm is None:
@@ -48,7 +50,8 @@ def main():
     for path in sorted(ENRICHMENT.glob("*.json"), key=lambda p: int(p.stem))[: args.limit]:
         item = json.loads(path.read_text(encoding="utf-8"))
         clip = item["clip_id"]
-        if item.get("summary") and not args.overwrite:
+        selected = clip in args.clips if args.clips else args.overwrite
+        if item.get("summary") and not selected:
             done.append(clip)
             continue
         transcript = TRANSCRIPTS / f"{clip}.json"
@@ -73,9 +76,13 @@ def main():
         path.write_text(json.dumps(item, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
         print(clip, item["summary"])
     sample = random.Random(47).sample(done, min(20, len(done)))
+    answers, column = {}, "выдуманные факты (да/нет)"
+    if (OUT / "review.csv").exists():
+        with (OUT / "review.csv").open(encoding="utf-8-sig", newline="") as f:
+            answers = {(int(r["№"]), r["описание"]): r[column] for r in csv.DictReader(f)}
     with (OUT / "review.csv").open("w", encoding="utf-8-sig", newline="") as f:
         writer = csv.writer(f)
-        writer.writerow(["№", "описание", "подпись", "начало речи", "выдуманные факты (да/нет)"])
+        writer.writerow(["№", "описание", "подпись", "начало речи", column])
         for clip in sorted(sample):
             item = json.loads((ENRICHMENT / f"{clip}.json").read_text(encoding="utf-8"))
             transcript = TRANSCRIPTS / f"{clip}.json"
@@ -83,7 +90,8 @@ def main():
             if transcript.exists():
                 segments = json.loads(transcript.read_text(encoding="utf-8"))["segments"]
                 speech = " ".join(s["text"] for s in segments)[:300]
-            writer.writerow([clip, item["summary"], captions.get(clip, "")[:300], speech, ""])
+            answer = answers.get((clip, item["summary"]), "")
+            writer.writerow([clip, item["summary"], captions.get(clip, "")[:300], speech, answer])
     usage = llm.usage
     report = {
         "model": llm.model,

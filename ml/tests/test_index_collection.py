@@ -165,7 +165,7 @@ def test_missing_transcript_can_use_caption_without_inventing_speech():
     result = asyncio.run(
         index_collection(connection, "collection", {1: None}, {1: 10}, EmbeddingAdapter(Encoder()))
     )
-    assert result == {"clips": 1, "chunks": 1}
+    assert result == {"clips": 1, "chunks": 1, "empty": []}
     assert [r["source"] for r in connection.rows] == ["ocr", "caption"]
 
 

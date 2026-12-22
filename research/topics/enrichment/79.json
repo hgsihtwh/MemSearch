@@ -13,7 +13,15 @@
     {
       "name": "косметика",
       "source": "auto"
+    },
+    {
+      "name": "путешествия",
+      "source": "auto"
+    },
+    {
+      "name": "отель",
+      "source": "auto"
     }
   ],
-  "topic_id": 1
+  "topic_id": 0
 }

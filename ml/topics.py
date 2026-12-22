@@ -317,6 +317,63 @@ def refine_tags(llm, summary, candidates, vocabulary=(), n_min=TAGS_MIN, n_max=T
     return parse_tags(answer, n_min, n_max)
 
 
+TAXONOMY_PROMPT = (
+    "Ты раскладываешь личную коллекцию коротких видео по темам в приложении MemSearch. По "
+    "описаниям роликов составь список из {low}–{high} тем. Правила: название на русском, 1–3 "
+    "слова, сразу понятно, что внутри (например «Рецепты», «Стендап и юмор»); темы не "
+    "пересекаются; в каждой не меньше {size} роликов; учитывай и предмет, и жанр ролика. "
+    "Нельзя: «Разное», «Другое», «Социальные проблемы», «Интересное». Ответь только "
+    "JSON-массивом названий."
+)
+CHOOSE_PROMPT = (
+    "Выбери тему для короткого видео из списка. Тема должна описывать, о чём ролик или какого "
+    "он жанра: выступление комика — юмор, песня — музыка, даже если в них говорят о другом. "
+    "Если ни одна тема не подходит по сути, ответь «нет». Ответь только названием из списка "
+    "или словом «нет»."
+)
+_VAGUE = re.compile(r"\b(?:разн|друго|проч|интересн)", re.IGNORECASE)
+
+
+def _plain(text):
+    return " ".join(str(text).lower().replace("ё", "е").split()).strip("«»\"'.,;: ")
+
+
+def propose_topics(llm, summaries, low=8, high=14, min_size=MIN_CLUSTER_SIZE):
+    """Список названий тем коллекции по описаниям роликов; ``RuntimeError`` при сбое."""
+    lines = "\n".join(f"- {' '.join(s.split())[:220]}" for s in summaries if s and s.strip())
+    answer = llm(TAXONOMY_PROMPT.format(low=low, high=high, size=min_size), lines)
+    try:
+        values = json.loads(answer[answer.index("[") : answer.rindex("]") + 1])
+    except ValueError as exc:
+        raise RuntimeError("LLM returned no topic list") from exc
+    names = {}
+    for value in values:
+        if not isinstance(value, str):
+            continue
+        name = " ".join(value.split()).strip("«»\"'. ")[:60]
+        if name and not _VAGUE.search(name):
+            names.setdefault(_plain(name), name)
+    if len(names) < 2:
+        raise RuntimeError("LLM returned too few topics")
+    return list(names.values())[:high]
+
+
+def choose_topic(llm, summary, caption, names):
+    """Тема ролика из ``names`` или None, если ни одна не подходит; сбой — ``RuntimeError``."""
+    user = (
+        f"Темы: {'; '.join(names)}\n"
+        f"Описание: {(summary or 'нет').strip()[:800]}\n"
+        f"Подпись автора: {(caption or 'нет').strip()[:300]}"
+    )
+    answer = _plain(llm(CHOOSE_PROMPT, user))
+    if answer == "нет":
+        return None
+    for name in names:
+        if _plain(name) == answer:
+            return name
+    raise RuntimeError("LLM chose an unknown topic")
+
+
 def fallback_name(keywords):
     return ", ".join(keywords[:3]).capitalize() if keywords else "Без названия"
 
@@ -331,7 +388,10 @@ NAME_PROMPT = (
 
 
 def name_topics(topics, captions, llm=None):
-    """Добавить ``name`` и ``name_source = auto``; ``llm(system, user) -> str`` или None."""
+    """Добавить ``name`` и ``name_source = auto``; ``llm(system, user) -> str`` или None.
+
+    При сбое модели остаётся прежнее название темы, а у новой — ключевые слова.
+    """
     for topic in topics:
         name = None
         if llm is not None:
@@ -343,6 +403,6 @@ def name_topics(topics, captions, llm=None):
                 name = llm(NAME_PROMPT, user).strip().strip("«»\"'. ")[:60] or None
             except Exception:  # noqa: BLE001 — сбой модели не должен ломать пересчёт тем
                 name = None
-        topic["name"] = name or fallback_name(topic["keywords"])
+        topic["name"] = name or topic.get("name") or fallback_name(topic["keywords"])
         topic["name_source"] = "auto"
     return topics

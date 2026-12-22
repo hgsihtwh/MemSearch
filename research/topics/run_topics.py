@@ -87,15 +87,17 @@ def main():
     enrichment = OUT / "enrichment"
     enrichment.mkdir(exist_ok=True)
     for clip in sorted(texts):
+        path = enrichment / f"{clip}.json"
+        # Описание (MEM-47) и ручные теги лежат в том же файле и сохраняются.
+        saved = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        manual = [t for t in saved.get("tags", []) if t.get("source") != "auto"]
         item = {
             "clip_id": clip,
-            "summary": None,
-            "tags": [{"name": t, "source": "auto"} for t in tags[clip]],
+            "summary": saved.get("summary"),
+            "tags": manual + [{"name": t, "source": "auto"} for t in tags[clip]],
             "topic_id": assignment[clip],
         }
-        (enrichment / f"{clip}.json").write_text(
-            json.dumps(item, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
-        )
+        path.write_text(json.dumps(item, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     names = {t["topic_id"]: t["name"] for t in topics}
     with (OUT / "tags.csv").open("w", encoding="utf-8-sig", newline="") as f:
         writer = csv.writer(f)

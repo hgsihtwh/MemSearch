@@ -66,7 +66,13 @@ def test_reasoning_off_is_sent(monkeypatch):
 
 @pytest.mark.parametrize(
     "failure",
-    [http.client.RemoteDisconnected("closed"), b"<html>502</html>", b'{"error": {}}', b"[]"],
+    [
+        http.client.RemoteDisconnected("closed"),
+        b"<html>502</html>",
+        b'{"error": {}}',
+        b"[]",
+        b'{"choices": [{"finish_reason": "length", "message": {"content": "cut"}}]}',
+    ],
 )
 def test_any_model_failure_is_runtime_error(monkeypatch, failure):
     class Raw(FakeResponse):

@@ -2,6 +2,97 @@
   "clip_id": 37,
   "model": "faster-whisper large-v3",
   "language": "ru",
-  "duration": 272.12,
-  "segments": []
+  "duration": 49.88,
+  "segments": [
+    {
+      "start": 0.0,
+      "end": 7.02,
+      "text": "A woman files a lawsuit alleging she was drugged, incapacitated and sexually assaulted by multiple men."
+    },
+    {
+      "start": 7.34,
+      "end": 9.44,
+      "text": "And people wanna know her fucking name?"
+    },
+    {
+      "start": 9.7,
+      "end": 11.8,
+      "text": "What the fuck is wrong with you?"
+    },
+    {
+      "start": 11.98,
+      "end": 15.32,
+      "text": "Her name is Jane Doe. That is all you fucking need."
+    },
+    {
+      "start": 15.54,
+      "end": 16.86,
+      "text": "And if you need another name?"
+    },
+    {
+      "start": 16.98,
+      "end": 19.44,
+      "text": "I am Jane fucking Doe."
+    },
+    {
+      "start": 19.48,
+      "end": 22.02,
+      "text": "I am Jane Doe. I am Jane Doe."
+    },
+    {
+      "start": 22.06,
+      "end": 24.98,
+      "text": "You want names? There are already seven in the lawsuit."
+    },
+    {
+      "start": 24.98,
+      "end": 32.84,
+      "text": "Matthew Ingalls, Jonathan Newell, Winston Lee, Jillio Lopes, Diego Sarabia, Scott Norris, Scott Kretschmar."
+    },
+    {
+      "start": 33.04,
+      "end": 34.42,
+      "text": "Seven fucking names."
+    },
+    {
+      "start": 34.7,
+      "end": 37.18,
+      "text": "So quit hunting hers. Hunt the fucking truth."
+    },
+    {
+      "start": 37.5,
+      "end": 39.44,
+      "text": "Ask what happened. Ask who was there."
+    },
+    {
+      "start": 39.76,
+      "end": 41.04,
+      "text": "Ask what those messages mean."
+    },
+    {
+      "start": 41.32,
+      "end": 42.56,
+      "text": "Ask who saw her condition."
+    },
+    {
+      "start": 42.92,
+      "end": 44.16,
+      "text": "Ask what the phone showed."
+    },
+    {
+      "start": 44.44,
+      "end": 45.66,
+      "text": "Ask what the witnesses saw."
+    },
+    {
+      "start": 45.96,
+      "end": 47.84,
+      "text": "Ask who knew what the fuck was happening."
+    },
+    {
+      "start": 48.18,
+      "end": 49.74,
+      "text": "Those are the fucking questions."
+    }
+  ]
 }

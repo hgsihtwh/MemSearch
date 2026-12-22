@@ -2,6 +2,17 @@
   "clip_id": 32,
   "model": "faster-whisper large-v3",
   "language": "ru",
-  "duration": 139.46,
-  "segments": []
+  "duration": 79.16,
+  "segments": [
+    {
+      "start": 0.24,
+      "end": 3.76,
+      "text": "Доброе утро! Мы начинаем с Теуса и кофе."
+    },
+    {
+      "start": 4.16,
+      "end": 8.12,
+      "text": "Сегодня у меня по расписанию 6 бар, а значит день нужно начать с зала."
+    }
+  ]
 }

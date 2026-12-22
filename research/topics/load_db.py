@@ -1,9 +1,11 @@
-"""Загрузка готовых результатов ML в БД коллекции: текст в кадре, темы, теги, описания.
+"""Загрузка готовых результатов ML в БД: транскрипты, текст в кадре, темы, теги, описания.
 
 Номера паспорта сопоставляются с ``clips.id`` так же, как в ``ml.index_cli``
 (платформа + внешний ID). Исходные файлы не меняются.
 
     export MEMSEARCH_DSN=postgresql://USER:PASSWORD@127.0.0.1:5433/memsearch
+    # сегменты речи (MEM-30); поисковые фрагменты перестраивает ml.index_cli
+    python -m research.topics.load_db transcripts --collection UUID
     # фрагменты источника ocr (MEM-58); нужна модель e5 (окружение с sentence-transformers)
     python -m research.topics.load_db ocr --collection UUID
     # темы, теги и описания (MEM-47, MEM-48)
@@ -22,6 +24,7 @@ from ml.index_cli import load_adapter, read_passport, resolve_mapping
 
 ROOT = Path(__file__).resolve().parents[2]
 PASSPORT = ROOT / "research" / "collection" / "passport.csv"
+TRANSCRIPTS = ROOT / "research" / "transcription" / "transcripts"
 OCR_DIR = ROOT / "research" / "ocr" / "ocr"
 TOPICS = ROOT / "research" / "topics" / "topics.json"
 ENRICHMENT_DIR = ROOT / "research" / "topics" / "enrichment"
@@ -46,6 +49,22 @@ def topics_for_db(topics, mapping):
     if missing:
         raise ValueError(f"topic clips not in the collection: {missing}")
     return [{**t, "clip_ids": sorted(mapping[c] for c in t["clip_ids"])} for t in topics]
+
+
+async def load_transcripts(connection, mapping):
+    from ml.pipeline import save_segments
+
+    transcripts = load_numbered(TRANSCRIPTS)
+    unknown = sorted(transcripts.keys() - mapping.keys())
+    if unknown:
+        raise ValueError(f"transcripts for clips not in the collection: {unknown}")
+    async with connection.transaction():
+        for number, item in sorted(transcripts.items()):
+            await save_segments(connection, mapping[number], item["segments"])
+    return {
+        "clips": len(transcripts),
+        "segments": sum(len(t["segments"]) for t in transcripts.values()),
+    }
 
 
 async def load_ocr(connection, collection_id, mapping):
@@ -98,6 +117,8 @@ async def run(command, collection_id, dsn):
         mapping, report = await resolve_mapping(connection, collection_id, read_passport(PASSPORT))
         if report["unmatched_passport"]:
             raise ValueError(f"passport clips not in DB: {report['unmatched_passport']}")
+        if command == "transcripts":
+            return await load_transcripts(connection, mapping)
         if command == "ocr":
             return await load_ocr(connection, collection_id, mapping)
         return await load_enrichment(connection, collection_id, mapping)
@@ -107,7 +128,7 @@ async def run(command, collection_id, dsn):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("ocr", "enrichment"))
+    parser.add_argument("command", choices=("transcripts", "ocr", "enrichment"))
     parser.add_argument("--collection", type=uuid.UUID, required=True)
     args = parser.parse_args(argv)
     dsn = os.environ.get("MEMSEARCH_DSN")

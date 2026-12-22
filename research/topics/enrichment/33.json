@@ -7,10 +7,6 @@
       "source": "auto"
     },
     {
-      "name": "tensor",
-      "source": "auto"
-    },
-    {
       "name": "multihop",
       "source": "auto"
     },
@@ -19,5 +15,5 @@
       "source": "auto"
     }
   ],
-  "topic_id": 4
+  "topic_id": 9
 }

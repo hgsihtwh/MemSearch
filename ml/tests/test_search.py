@@ -47,7 +47,19 @@ class FakeAdapter:
 
 class FakeConnection:
     def __init__(self, rows):
-        self.rows, self.calls = rows, []
+        self.rows, self.calls, self.settings = rows, [], []
+
+    def transaction(self):
+        return self
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *exc):
+        return False
+
+    async def execute(self, sql, *args):
+        self.settings.append((sql, args))
 
     async def fetch(self, sql, *args):
         self.calls.append((sql, args))
@@ -58,6 +70,8 @@ def test_search_queries_pgvector_and_returns_top_clips():
     connection = FakeConnection([row(4, 0.1), row(5, 0.2)])
     found = asyncio.run(search(connection, "c", "  тихо, мирно ", FakeAdapter(), limit=1))
     assert [r["clip_id"] for r in found["results"]] == [4]
+    assert "hnsw.ef_search" in connection.settings[0][0]
+    assert connection.settings[0][1] == ("200",)
     sql, args = connection.calls[0]
     assert "<=>" in sql and args[0] == "c" and args[1] == "[1.0,1.0,1.0]"
     assert args[2] == 200 and args[3] == ["caption", "ocr", "speech"]
