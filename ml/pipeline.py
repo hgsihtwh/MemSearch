@@ -174,8 +174,15 @@ async def process_clip(
             ocr = ocr_frames(ocr_reader, clip_id, frames)
         stage = "indexing"
         await _status(connection, collection_id, clip_id, stage)
+        # Без подписи и речи ролик всё равно находится по тексту в кадре или по сцене.
+        visual = bool(ocr and ocr["frames"]) or bool(frames and scene is not None)
         indexed = await index_collection(
-            connection, collection_id, {clip_id: transcript}, {clip_id: clip_id}, adapter
+            connection,
+            collection_id,
+            {clip_id: transcript},
+            {clip_id: clip_id},
+            adapter,
+            allow_empty=visual,
         )
         ocr_chunks = await index_ocr(connection, collection_id, clip_id, ocr, adapter) if ocr else 0
         ocr_text = " ".join(f["text"] for f in ocr["frames"]) if ocr else None

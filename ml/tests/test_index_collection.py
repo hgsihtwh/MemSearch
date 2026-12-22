@@ -219,3 +219,8 @@ def test_rejects_transcript_with_time_outside_duration_before_deleting():
             )
         )
     assert connection.rows == first
+
+
+def test_empty_clip_is_skipped_only_when_allowed():
+    rows = prepare_rows({1: None}, {1: ""}, EmbeddingAdapter(Encoder()), allow_empty=True)
+    assert rows == []

@@ -13,9 +13,11 @@
                              ответом (Qwen 3.7+ на routerai.ru): иначе каждый запрос
                              оплачивается как max_tokens токенов размышлений и идёт ~30 с
 
-Без внешних зависимостей (urllib). Повторяет запрос при 429/5xx и сетевых ошибках.
+Без внешних зависимостей (urllib). Повторяет запрос при 429/5xx, сетевых ошибках и ответе
+не в JSON. Любой сбой модели — ``RuntimeError``: на это рассчитывает ``ml.pipeline``.
 """
 
+import http.client
 import json
 import os
 import time
@@ -97,18 +99,22 @@ class LLMClient:
             except urllib.error.HTTPError as exc:
                 if exc.code not in (429, 500, 502, 503, 504) or attempt == self.retries:
                     raise RuntimeError(f"LLM HTTP {exc.code}") from exc
-            except (urllib.error.URLError, TimeoutError) as exc:
+            # OSError — URLError, таймаут и обрыв соединения; ValueError — ответ не JSON.
+            except (OSError, http.client.HTTPException, ValueError) as exc:
                 if attempt == self.retries:
                     raise RuntimeError("LLM unavailable") from exc
             time.sleep(delay)
             delay *= 2
-        if data is None:
-            raise RuntimeError("LLM unavailable")
+        if not isinstance(data, dict):
+            raise RuntimeError("LLM returned an unexpected answer")
         usage = data.get("usage") or {}
         self.usage.requests += 1
         self.usage.prompt_tokens += int(usage.get("prompt_tokens") or 0)
         self.usage.completion_tokens += int(usage.get("completion_tokens") or 0)
-        content = data["choices"][0]["message"]["content"]
+        try:
+            content = data["choices"][0]["message"]["content"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise RuntimeError("LLM returned an unexpected answer") from exc
         if not isinstance(content, str) or not content.strip():
             raise RuntimeError("LLM returned an empty answer")
         return content.strip()

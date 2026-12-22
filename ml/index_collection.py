@@ -46,8 +46,11 @@ def load_transcripts(directory):
     return transcripts
 
 
-def prepare_rows(transcripts, captions, adapter):
-    """Embed chunks in deterministic ID order, preserving vector alignment."""
+def prepare_rows(transcripts, captions, adapter, *, allow_empty=False):
+    """Embed chunks in deterministic ID order, preserving vector alignment.
+
+    A clip without caption and speech is an error unless ``allow_empty`` is set.
+    """
     rows = []
     if set(transcripts) != set(captions):
         raise ValueError("captions and transcripts have different IDs")
@@ -64,6 +67,8 @@ def prepare_rows(transcripts, captions, adapter):
             raise ValueError("transcript ID mismatch")
         chunks = chunk_transcript(transcript, captions[clip_id])["chunks"]
         if not chunks:
+            if allow_empty:
+                continue
             raise ValueError(f"clip {clip_id} has no chunks")
         matrix, metadata = adapter.embed_passages(clip_id, chunks)
         if (
@@ -98,7 +103,9 @@ def prepare_rows(transcripts, captions, adapter):
     return rows
 
 
-async def index_collection(connection, collection_id, transcripts, clip_ids, adapter):
+async def index_collection(
+    connection, collection_id, transcripts, clip_ids, adapter, *, allow_empty=False
+):
     """Replace caption/speech chunks for explicit collection-owned clips atomically.
 
     ``clip_ids`` maps transcript IDs to existing database clip IDs. A transcript
@@ -110,6 +117,8 @@ async def index_collection(connection, collection_id, transcripts, clip_ids, ada
     results must join chunks.clip_id to clips.url to return the original link.
     All selected clips are locked in ID order through the transaction. Callers
     writing chunks concurrently must also lock their parent clip first.
+    ``allow_empty`` accepts clips with neither caption nor speech: the caller indexes
+    them by on-screen text or key frames.
     """
     if not transcripts or set(transcripts) != set(clip_ids):
         raise ValueError("transcripts and clip mapping must contain the same nonempty IDs")
@@ -135,7 +144,7 @@ async def index_collection(connection, collection_id, transcripts, clip_ids, ada
                 part.strip() for part in (clip["title"], clip["caption"]) if part and part.strip()
             ]
             captions[source_id] = " ".join(dict.fromkeys(parts))
-        rows = prepare_rows(transcripts, captions, adapter)
+        rows = prepare_rows(transcripts, captions, adapter, allow_empty=allow_empty)
         full_ids = sorted(
             clip_ids[source_id]
             for source_id, transcript in transcripts.items()

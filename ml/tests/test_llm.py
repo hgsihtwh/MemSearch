@@ -1,4 +1,7 @@
+import http.client
 import json
+
+import pytest
 
 from ml import llm as llm_module
 from ml.llm import LLMClient
@@ -59,3 +62,22 @@ def test_reasoning_is_left_to_the_model_by_default(monkeypatch):
 def test_reasoning_off_is_sent(monkeypatch):
     _, _, body = run(monkeypatch, {**ENV, "MEMSEARCH_LLM_REASONING": "off"})
     assert body["reasoning"] == {"enabled": False}
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [http.client.RemoteDisconnected("closed"), b"<html>502</html>", b'{"error": {}}', b"[]"],
+)
+def test_any_model_failure_is_runtime_error(monkeypatch, failure):
+    class Raw(FakeResponse):
+        def read(self):
+            return self.payload
+
+    def fake_urlopen(request, timeout):
+        if isinstance(failure, Exception):
+            raise failure
+        return Raw(failure)
+
+    monkeypatch.setattr(llm_module.urllib.request, "urlopen", fake_urlopen)
+    with pytest.raises(RuntimeError):
+        LLMClient("https://example.test", "k", "m", retries=0)("system", "user")

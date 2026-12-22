@@ -107,3 +107,38 @@ def test_scene_frames_indexed_when_encoder_given(monkeypatch):
     assert saved["paths"] == ["a.jpg", "b.jpg"]
     assert [f["t"] for f in saved["frames"]] == [0.5, 3.0]
     assert connection.statuses[-1] == ("ready", None)
+
+
+@pytest.mark.parametrize(("texts", "allowed"), [(["НАДПИСЬ"], True), ([], False)])
+def test_clip_without_speech_needs_text_on_screen(monkeypatch, texts, allowed):
+    seen = {}
+
+    async def fake_index(*args, allow_empty=False, **kwargs):
+        seen["allow_empty"] = allow_empty
+        return {"chunks": 0}
+
+    async def fake_ocr(*args):
+        return len(texts)
+
+    async def no_vectors(*args):
+        return {}
+
+    ocr = {"frames": [{"t": 0.5, "text": text} for text in texts]}
+    monkeypatch.setattr(pipeline, "index_collection", fake_index)
+    monkeypatch.setattr(pipeline, "ocr_frames", lambda *args: ocr)
+    monkeypatch.setattr(pipeline, "index_ocr", fake_ocr)
+    monkeypatch.setattr(pipeline, "clip_vectors", no_vectors)
+    frames = [{"t": 0.5, "path": "a.jpg"}]
+    asyncio.run(
+        process_clip(
+            FakeConnection(),
+            "c",
+            5,
+            None,
+            asr_model=None,
+            adapter=None,
+            frames=frames,
+            ocr_reader=object(),
+        )
+    )
+    assert seen["allow_empty"] is allowed
