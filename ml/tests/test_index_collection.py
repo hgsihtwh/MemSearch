@@ -1,6 +1,7 @@
 import asyncio
 import copy
 import json
+from typing import Any
 
 import numpy as np
 import pytest
@@ -118,13 +119,13 @@ class MemoryConnection:
 def test_index_is_atomic_and_retries_preserve_other_sources():
     connection = MemoryConnection()
     source = {1: transcript()}
-    kwargs = dict(
-        connection=connection,
-        collection_id="collection",
-        transcripts=source,
-        clip_ids={1: 10},
-        adapter=EmbeddingAdapter(Encoder()),
-    )
+    kwargs: dict[str, Any] = {
+        "connection": connection,
+        "collection_id": "collection",
+        "transcripts": source,
+        "clip_ids": {1: 10},
+        "adapter": EmbeddingAdapter(Encoder()),
+    }
     asyncio.run(index_collection(**kwargs))
     assert [r["source"] for r in connection.rows] == ["ocr", "caption", "speech"]
     assert connection.rows[1]["text"] == "Title caption"
