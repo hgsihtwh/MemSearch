@@ -1,0 +1,7 @@
+{
+  "clip_id": 41,
+  "model": "faster-whisper large-v3",
+  "language": "ru",
+  "duration": 32.37,
+  "segments": []
+}

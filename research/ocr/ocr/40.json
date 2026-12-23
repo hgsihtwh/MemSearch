@@ -1,0 +1,14 @@
+{
+  "clip_id": 40,
+  "model": "easyocr 1.7 ru+en",
+  "frames": [
+    {
+      "t": 0.5,
+      "text": "OBSESSIONA Nъ JAMES WAN JE SS1C A CHA S T ALN ошв MOммY OFFICIAL TRAILER 2 ОКТЯБРЯ ВЫЙДЕТ ЖУТКИЙ ХОРРОР ОТ СОЗДАТЕЛЕЙ <ОБСЕССИЯ > CORN ~Op девятого октября выйдет"
+    },
+    {
+      "t": 8.39,
+      "text": "JAMES WAN J ESS1C A CHA S TAIN ощ OFFICIAL TRAILER 2 ОКТЯБРЯ ВЫЙДЕТ ЖУТКИЙ ХОРРОР ОТ СОЗДАТЕЛЕЙ <ОБСЕССИЯ > CORN которую начинает Шреследовать"
+    }
+  ]
+}

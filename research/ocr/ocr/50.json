@@ -1,0 +1,14 @@
+{
+  "clip_id": 50,
+  "model": "easyocr 1.7 ru+en",
+  "frames": [
+    {
+      "t": 0.5,
+      "text": "яёоguчныц"
+    },
+    {
+      "t": 231.3,
+      "text": "ГОД"
+    }
+  ]
+}

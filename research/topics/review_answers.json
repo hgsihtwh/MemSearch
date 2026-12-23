@@ -1,0 +1,176 @@
+{
+  "1": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "ok"
+  },
+  "6": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "ok"
+  },
+  "9": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "bad",
+    "topic_note": "модельный бизнес/модели"
+  },
+  "14": {
+    "tags": "bad",
+    "tags_note": "я бы поставила какое-то типа гендерное неравенство, феминизм ",
+    "summary": "ok",
+    "topic": "bad",
+    "topic_note": "я бы поставила какое-то типа гендерное неравенство, феминизм "
+  },
+  "33": {
+    "summary": "ok",
+    "topic": "ok",
+    "tags": "bad",
+    "bad_tags": [
+      "tensor"
+    ]
+  },
+  "34": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "ok"
+  },
+  "44": {
+    "summary": "ok",
+    "tags": "bad",
+    "tags_note": "я бы еще добавила IT тег",
+    "topic": "bad",
+    "topic_note": "скорее IT/рынок труда"
+  },
+  "46": {
+    "summary": "ok",
+    "tags": "bad",
+    "bad_tags": [
+      "отношения"
+    ],
+    "topic": "ok",
+    "tags_note": "спортзал/качалка"
+  },
+  "50": {
+    "summary": "ok",
+    "tags": "ok",
+    "tags_note": "",
+    "topic": "ok"
+  },
+  "51": {
+    "summary": "ok",
+    "tags": "bad",
+    "topic": "bad",
+    "topic_note": "ии сериал",
+    "tags_note": "ии сериал"
+  },
+  "54": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "bad",
+    "topic_note": "стендап/юмор/небинарность/гендерная теория"
+  },
+  "56": {
+    "summary": "bad",
+    "summary_note": "кого успокоиться, что",
+    "tags": "ok",
+    "topic": "bad",
+    "topic_note": "это музыкальный исполнитель, причем тут зож"
+  },
+  "74": {
+    "summary": "bad",
+    "tags": "bad",
+    "summary_note": "это стендап это важное уточнение",
+    "tags_note": "юмор/стендап",
+    "topic": "bad",
+    "topic_note": "юмор/стендап"
+  },
+  "79": {
+    "summary": "ok",
+    "tags": "bad",
+    "tags_note": "поездки/отель",
+    "topic": "ok"
+  },
+  "85": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "bad",
+    "topic_note": "я даже хз какую тему подставить но явно не секреты красоты\n"
+  },
+  "4": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "bad",
+    "topic_note": "ЗОЖ/кбжу/здоровое питание. Но кулинария тоже недалеко"
+  },
+  "15": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "ok"
+  },
+  "22": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "ok"
+  },
+  "27": {
+    "summary": "ok",
+    "tags": "bad",
+    "topic": "ok",
+    "tags_note": "вообще это типа зеркалка на сексизм но модель не обязана это выкупать, так что все верно"
+  },
+  "30": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "ok"
+  },
+  "48": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "ok"
+  },
+  "52": {
+    "tags": "ok",
+    "topic": "ok",
+    "summary": "ok"
+  },
+  "59": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "ok"
+  },
+  "62": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "ok"
+  },
+  "66": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "ok"
+  },
+  "71": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "ok"
+  },
+  "73": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "ok"
+  },
+  "81": {
+    "summary": "ok",
+    "tags": "ok"
+  },
+  "84": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "ok"
+  },
+  "91": {
+    "summary": "ok",
+    "topic": "ok",
+    "tags": "ok"
+  }
+}

@@ -18,7 +18,7 @@ def test_real_example_matches_documented_chunks():
 
     transcript = json.loads((EXAMPLE / "transcript.json").read_text(encoding="utf-8"))
     expected = json.loads((EXAMPLE / "chunks.json").read_text(encoding="utf-8"))
-    result = chunk_transcript(transcript)
+    result = chunk_transcript(transcript, window=15, stride=7)  # example made with MEM-76 15/7
     assert result == expected
     assert any(chunk["end"] - chunk["start"] > 15 for chunk in result["chunks"])
 
@@ -57,8 +57,8 @@ def test_windows_overlap_boundaries_deduplication_and_silence():
     ]
     transcript = make_transcript(segments)
     saved = deepcopy(transcript)
-    result = chunk_transcript(transcript, "caption")
-    assert result == chunk_transcript(transcript, "caption")
+    result = chunk_transcript(transcript, "caption", window=15, stride=7)
+    assert result == chunk_transcript(transcript, "caption", window=15, stride=7)
     assert transcript == saved
     assert [(c["source"], c["start"], c["end"], c["text"]) for c in result["chunks"]] == [
         ("caption", None, None, "caption"),

@@ -1,0 +1,10 @@
+{
+  "clip_id": 19,
+  "model": "easyocr 1.7 ru+en",
+  "frames": [
+    {
+      "t": 0.5,
+      "text": "Распаков"
+    }
+  ]
+}

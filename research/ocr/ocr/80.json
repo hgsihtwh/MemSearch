@@ -1,0 +1,10 @@
+{
+  "clip_id": 80,
+  "model": "easyocr 1.7 ru+en",
+  "frames": [
+    {
+      "t": 103.28,
+      "text": "вас"
+    }
+  ]
+}

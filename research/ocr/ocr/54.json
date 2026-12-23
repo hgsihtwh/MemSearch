@@ -1,0 +1,26 @@
+{
+  "clip_id": 54,
+  "model": "easyocr 1.7 ru+en",
+  "frames": [
+    {
+      "t": 0.5,
+      "text": "standmp а вот этот чувак ~байнери НОН-"
+    },
+    {
+      "t": 7.76,
+      "text": "standup Он нон-байнери?"
+    },
+    {
+      "t": 11.24,
+      "text": "standup"
+    },
+    {
+      "t": 13.08,
+      "text": "stand Ikkx"
+    },
+    {
+      "t": 29.96,
+      "text": "standup kikf"
+    }
+  ]
+}
