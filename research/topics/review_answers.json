@@ -96,5 +96,81 @@
     "tags": "ok",
     "topic": "bad",
     "topic_note": "я даже хз какую тему подставить но явно не секреты красоты\n"
+  },
+  "4": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "bad",
+    "topic_note": "ЗОЖ/кбжу/здоровое питание. Но кулинария тоже недалеко"
+  },
+  "15": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "ok"
+  },
+  "22": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "ok"
+  },
+  "27": {
+    "summary": "ok",
+    "tags": "bad",
+    "topic": "ok",
+    "tags_note": "вообще это типа зеркалка на сексизм но модель не обязана это выкупать, так что все верно"
+  },
+  "30": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "ok"
+  },
+  "48": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "ok"
+  },
+  "52": {
+    "tags": "ok",
+    "topic": "ok",
+    "summary": "ok"
+  },
+  "59": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "ok"
+  },
+  "62": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "ok"
+  },
+  "66": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "ok"
+  },
+  "71": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "ok"
+  },
+  "73": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "ok"
+  },
+  "81": {
+    "summary": "ok",
+    "tags": "ok"
+  },
+  "84": {
+    "summary": "ok",
+    "tags": "ok",
+    "topic": "ok"
+  },
+  "91": {
+    "summary": "ok",
+    "topic": "ok",
+    "tags": "ok"
   }
 }
