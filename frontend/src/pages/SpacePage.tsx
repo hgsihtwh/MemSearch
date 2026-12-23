@@ -113,7 +113,7 @@ export function SpacePage({ id }: { id: string }) {
                   await api(`${path}/clips/${video.id}`, { method: 'DELETE' })
                   group.reload()
                   list.reload()
-                })}>{space.kind === 'auto' ? 'Не по теме' : 'Убрать из подборки'}</button>
+                })}>{space.kind === 'auto' ? 'Убрать из темы' : 'Убрать из подборки'}</button>
               </VideoCard>
             ))}
           </VideoGrid>

@@ -136,6 +136,22 @@ async def save_topics(connection, collection_id, topics):
         }
 
 
+async def fill_topic_tags(connection, collection_id):
+    """Темам без тегов дать до трёх самых частых тегов их роликов; заданные теги не меняются."""
+    await connection.execute(
+        "INSERT INTO topic_tags (topic_id, tag_id, collection_id) "
+        "SELECT topic_id, tag_id, $1 FROM ("
+        "SELECT c.topic_id, ct.tag_id, row_number() OVER ("
+        "PARTITION BY c.topic_id ORDER BY count(*) DESC, ct.tag_id) AS place "
+        "FROM clips c JOIN clip_tags ct ON ct.clip_id = c.id "
+        "WHERE c.collection_id = $1 AND c.topic_id IS NOT NULL "
+        "AND NOT EXISTS (SELECT 1 FROM topic_tags tt WHERE tt.topic_id = c.topic_id) "
+        "GROUP BY c.topic_id, ct.tag_id HAVING count(*) > 1) ranked "
+        "WHERE place <= 3 ON CONFLICT DO NOTHING",
+        collection_id,
+    )
+
+
 async def save_tags(connection, collection_id, tags):
     """Заменить автоматические теги роликов: ``tags`` — {clips.id: [названия]}."""
     names = sorted({name for values in tags.values() for name in values})
@@ -170,6 +186,7 @@ async def save_tags(connection, collection_id, tags):
             "ON CONFLICT (clip_id, tag_id) DO NOTHING",
             [(clip, tag_ids[name]) for clip, values in tags.items() for name in values],
         )
+        await fill_topic_tags(connection, collection_id)
         # Теги, которые больше ни к чему не привязаны, удаляются.
         await connection.execute(
             "DELETE FROM tags WHERE collection_id = $1 "

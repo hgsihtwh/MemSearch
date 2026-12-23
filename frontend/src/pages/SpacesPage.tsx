@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 import { api, errorText, getAllGroups, getTags, type Playlist } from '../api'
 import { SpaceCard } from '../components/SpaceCard'
 import { LoadError, Loading } from '../components/Status'
-import { plural } from '../format'
+import { chipTone, plural } from '../format'
 import { groupKey, spaceHref } from '../routes'
 import { useLoad } from '../useLoad'
 import './SpacesPage.css'
@@ -14,6 +14,7 @@ const load = async (signal: AbortSignal) => {
 
 export function SpacesPage() {
   const { data, error, loading, reload } = useLoad(load)
+  const [selected, setSelected] = useState<readonly number[]>([])
   const [creating, setCreating] = useState(false)
   const [pending, setPending] = useState(false)
   const [formError, setFormError] = useState('')
@@ -32,6 +33,11 @@ export function SpacesPage() {
       setPending(false)
     }
   }
+
+  const usage = (id: number) => data?.spaces.filter((space) => space.tag_ids.includes(id)).length ?? 0
+  const tags = data?.tags ?? []
+  const usedTags = tags.filter(({ id }) => usage(id)).sort((a, b) => usage(b.id) - usage(a.id))
+  const shown = data?.spaces.filter((space) => !selected.length || selected.some((id) => space.tag_ids.includes(id))) ?? []
 
   return (
     <main className="home">
@@ -54,8 +60,24 @@ export function SpacesPage() {
       {data && !data.spaces.length && (
         <p className="spaces-empty">Темы появятся сами, когда в коллекции наберётся достаточно роликов. Свою подборку можно создать уже сейчас.</p>
       )}
+      {usedTags.length > 0 && (
+        <div className="home-filters__spaces spaces-tags" role="group" aria-label="Фильтр по тегам">
+          <button type="button" className="space-chip" aria-pressed={!selected.length} onClick={() => setSelected([])}>Все</button>
+          {usedTags.map(({ id, name }) => (
+            <button
+              type="button"
+              key={id}
+              className={`space-chip space-chip--${chipTone(name)}`}
+              aria-pressed={selected.includes(id)}
+              onClick={() => setSelected((old) => old.includes(id) ? old.filter((item) => item !== id) : [...old, id])}
+            >
+              {name}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="spaces-grid">
-        {data?.spaces.map((space) => <SpaceCard key={groupKey(space)} space={space} tags={data.tags} />)}
+        {shown.map((space) => <SpaceCard key={groupKey(space)} space={space} tags={tags} />)}
       </div>
     </main>
   )
