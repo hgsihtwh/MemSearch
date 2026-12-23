@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { api, getAllGroups, type Clip, type Page, type Platform } from '../api'
+import { ChipFilter } from '../components/ChipFilter'
 import { SearchBar } from '../components/SearchBar'
 import { LoadError, Loading, LoadMore } from '../components/Status'
 import { VideoCard } from '../components/VideoCard'
 import { VideoGrid } from '../components/VideoGrid'
 import { useVideoColumns } from '../components/useVideoColumns'
-import { chipTone, platformNames, videosCount } from '../format'
+import { platformNames, videosCount } from '../format'
 import { groupKey, spaceFilter } from '../routes'
 import { useLoad } from '../useLoad'
 import { usePages } from '../usePages'
@@ -92,25 +93,14 @@ export function HomePage() {
             </div>
           </details>
         </div>
-        {Boolean(spaces.data?.length) && (
-          <div className="home-filters__spaces" role="group" aria-label="Подборки">
-            <button type="button" className="space-chip" aria-pressed={!spaceId} onClick={() => setSpaceId('')}>Все</button>
-            {spaces.data?.map((space) => {
-              const key = groupKey(space)
-              return (
-                <button
-                  type="button"
-                  key={key}
-                  className={`space-chip space-chip--${chipTone(space.name)}`}
-                  aria-pressed={spaceId === key}
-                  onClick={() => setSpaceId(key)}
-                >
-                  {space.name}
-                </button>
-              )
-            })}
-          </div>
-        )}
+        <ChipFilter
+          label="Подборки"
+          options={(spaces.data ?? []).map((space) => ({ key: groupKey(space), name: space.name }))}
+          selected={spaceId ? [spaceId] : []}
+          limit={3}
+          onToggle={(key) => setSpaceId((old) => old === key ? '' : key)}
+          onClear={() => setSpaceId('')}
+        />
       </div>
       {!filtered && sort === 'newest' && Boolean(recent.data?.items.length) && (
         <section className="recent" aria-labelledby="recent-title">

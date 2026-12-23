@@ -1,8 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { api, errorText, getAllGroups, getTags, type Playlist } from '../api'
+import { ChipFilter } from '../components/ChipFilter'
 import { SpaceCard } from '../components/SpaceCard'
 import { LoadError, Loading } from '../components/Status'
-import { chipTone, plural } from '../format'
+import { plural } from '../format'
 import { groupKey, spaceHref } from '../routes'
 import { useLoad } from '../useLoad'
 import './SpacesPage.css'
@@ -60,22 +61,14 @@ export function SpacesPage() {
       {data && !data.spaces.length && (
         <p className="spaces-empty">Темы появятся сами, когда в коллекции наберётся достаточно роликов. Свою подборку можно создать уже сейчас.</p>
       )}
-      {usedTags.length > 0 && (
-        <div className="home-filters__spaces spaces-tags" role="group" aria-label="Фильтр по тегам">
-          <button type="button" className="space-chip" aria-pressed={!selected.length} onClick={() => setSelected([])}>Все</button>
-          {usedTags.map(({ id, name }) => (
-            <button
-              type="button"
-              key={id}
-              className={`space-chip space-chip--${chipTone(name)}`}
-              aria-pressed={selected.includes(id)}
-              onClick={() => setSelected((old) => old.includes(id) ? old.filter((item) => item !== id) : [...old, id])}
-            >
-              {name}
-            </button>
-          ))}
-        </div>
-      )}
+      <ChipFilter
+        label="Фильтр по тегам"
+        options={usedTags.map(({ id, name }) => ({ key: String(id), name }))}
+        selected={selected.map(String)}
+        limit={5}
+        onToggle={(key) => setSelected((old) => old.includes(Number(key)) ? old.filter((id) => id !== Number(key)) : [...old, Number(key)])}
+        onClear={() => setSelected([])}
+      />
       <div className="spaces-grid">
         {shown.map((space) => <SpaceCard key={groupKey(space)} space={space} tags={tags} />)}
       </div>
