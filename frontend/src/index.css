@@ -358,3 +358,6 @@ button, input { font: inherit; }
 .search input::-webkit-search-cancel-button { display: none; }
 .search .search__reset { display: grid; flex: none; place-items: center; width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 24px; line-height: 1; text-decoration: none; cursor: pointer; }
 .search .search__reset:hover { background: #ecebff; color: var(--brand); }
+.video-card__tags { flex-flow: column nowrap; align-items: flex-end; max-width: calc(100% - 100px); }
+.video-card__tags .tag { display: block; max-width: 100%; overflow: hidden; line-height: 24px; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) { .video-card__tags { max-width: calc(100% - 10px); gap: 3px; } .video-card__tags .tag { line-height: 15px; } }

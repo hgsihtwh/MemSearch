@@ -26,7 +26,7 @@ export function VideoCard({ video, match, query, spaceId, children }: VideoCardP
             <img src={`/assets/${video.platform}.svg`} alt="" />
             {platformNames[video.platform]}
           </span>
-          <TagBadges tags={video.tags} limit={1} className="video-card__tags" />
+          <TagBadges tags={video.tags} limit={3} className="video-card__tags" />
           {start !== null ? (
             <time className="tag video-card__match-time" dateTime={`PT${start}S`}>{formatTimestamp(start)}</time>
           ) : video.status !== 'ready' ? (
