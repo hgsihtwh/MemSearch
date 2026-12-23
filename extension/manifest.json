@@ -1,0 +1,19 @@
+{
+  "manifest_version": 3,
+  "name": "MemSearch: перенос «Избранного»",
+  "description": "Переносит ссылки на сохранённые ролики TikTok и VK в вашу коллекцию MemSearch.",
+  "version": "0.1.0",
+  "minimum_chrome_version": "120",
+  "permissions": ["scripting", "storage"],
+  "host_permissions": [
+    "https://www.tiktok.com/*",
+    "https://vk.com/*",
+    "https://vk.ru/*",
+    "https://vkvideo.ru/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
+  ],
+  "optional_host_permissions": ["https://*/*"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_popup": "popup.html", "default_title": "MemSearch" }
+}

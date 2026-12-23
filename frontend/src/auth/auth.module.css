@@ -1,0 +1,385 @@
+.layout {
+  min-height: 100svh;
+}
+
+.desktopText {
+  display: none;
+}
+
+.fieldLabel,
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.main {
+  display: flex;
+  justify-content: center;
+}
+
+.card {
+  width: min(100%, 440px);
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 90px 16px 38px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  font-size: 17px;
+  letter-spacing: -0.04em;
+}
+
+.mark {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 12px;
+  color: white;
+  background: var(--primary);
+  font-size: 16px;
+  letter-spacing: normal;
+}
+
+.intro {
+  display: grid;
+  gap: 4px;
+}
+
+.intro h1 {
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.04em;
+}
+
+.intro p {
+  color: var(--muted);
+  font-size: 14px;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.form,
+.fields {
+  display: grid;
+  gap: 16px;
+}
+
+.fields {
+  gap: 12px;
+}
+
+.input,
+.primary,
+.secondary {
+  width: 100%;
+  border-radius: 60px;
+}
+
+.input {
+  min-width: 0;
+  height: 58px;
+  padding: 0 18px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 16px;
+  letter-spacing: -0.02em;
+}
+
+.input::placeholder { color: var(--muted); }
+
+.passwordField {
+  position: relative;
+}
+
+.passwordField:has(.passwordToggle) .input {
+  padding-right: 76px;
+}
+
+.passwordToggle {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  transform: translateY(-50%);
+  min-height: 44px;
+  padding: 0 10px;
+  color: var(--primary);
+  background: transparent;
+  border: 0;
+  border-radius: 40px;
+  font-size: 13px;
+}
+
+.primary,
+.secondary {
+  min-height: 60px;
+  padding: 10px 18px;
+  border: 1px solid transparent;
+  font-weight: 500;
+  letter-spacing: -0.03em;
+}
+
+.primary {
+  background: var(--primary);
+  color: white;
+}
+
+.primary:enabled:hover { background: #4d40ed; }
+.primary:disabled { opacity: 0.72; }
+
+.secondary {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.secondary:disabled { cursor: not-allowed; }
+
+.error {
+  color: #a91e37;
+  font-size: 13px;
+}
+
+.forgot {
+  justify-self: start;
+  font-size: 13px;
+  text-decoration: underline;
+}
+
+.recovery {
+  background: var(--surface);
+}
+
+.recovery .mobileBrand {
+  display: none;
+}
+
+.recovery .card {
+  padding: 60px 20px 32px;
+  gap: 24px;
+}
+
+.recovery .intro h1 {
+  font-size: 32px;
+  line-height: 1.2;
+}
+
+.recovery .intro p {
+  font-size: 16px;
+  color: #666;
+}
+
+.recovery .form {
+  gap: 24px;
+}
+
+.recovery .fields {
+  gap: 7px;
+}
+
+.recovery .fieldLabel {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+  color: #454545;
+  font-size: 14px;
+}
+
+.recovery .input,
+.recovery .secondary {
+  border-color: transparent;
+  background: #e7e7e7;
+}
+
+.recovery .input {
+  height: 56px;
+}
+
+.recovery .primary,
+.recovery .secondary {
+  min-height: 56px;
+  font-size: 18px;
+  font-weight: 400;
+}
+
+.recovery .primary {
+  display: grid;
+  place-items: center;
+  color: #fff;
+  background: #111;
+  text-decoration: none;
+}
+
+.recovery .primary:hover {
+  background: #292929;
+}
+
+.recovery .secondary:disabled {
+  color: #767676;
+}
+
+.recovery .alternate a,
+.recovery .passwordToggle {
+  color: #151515;
+}
+
+.recovery .alternate a {
+  text-decoration: underline;
+}
+
+.hint {
+  color: #666;
+  font-size: 13px;
+}
+
+.recoveryBack,
+.mailBadge {
+  display: grid;
+  place-items: center;
+  align-self: flex-start;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #e7e7e7;
+}
+
+.recoveryBack {
+  width: 60px;
+  height: 60px;
+}
+
+.mailBadge {
+  width: 72px;
+  height: 72px;
+}
+
+.alternate {
+  margin-top: auto;
+  padding-top: 8px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  letter-spacing: -0.02em;
+}
+
+.alternate a {
+  margin-left: 4px;
+  font-weight: 500;
+}
+
+.recovery {
+  background: var(--lavender);
+}
+
+.recovery .mobileBrand {
+  display: block;
+}
+
+.recovery .card {
+  padding: 90px 16px 38px;
+  gap: 16px;
+}
+
+.recovery .intro h1 {
+  font-size: 28px;
+  line-height: 1.4;
+}
+
+.recovery .intro p,
+.recovery .fieldLabel {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.recovery .form {
+  gap: 16px;
+}
+
+.recovery .input,
+.recovery .secondary {
+  background: var(--surface);
+  border-color: var(--border);
+}
+
+.recovery .input {
+  height: 58px;
+}
+
+.recovery .primary,
+.recovery .secondary {
+  min-height: 60px;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.recovery .primary {
+  background: var(--primary);
+}
+
+.recovery .primary:not(:disabled):hover {
+  background: #4d40ed;
+}
+
+.recovery .alternate a,
+.recovery .passwordToggle {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+.recovery .alternate a:hover {
+  text-decoration: underline;
+}
+
+.recoveryBack,
+.mailBadge {
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.recoveryBack {
+  width: 44px;
+  height: 44px;
+}
+
+.mailBadge {
+  width: 56px;
+  height: 56px;
+}
+
+/* На широком экране та же форма, что на телефоне, в карточке по центру. */
+@media (min-width: 700px) {
+  .main {
+    min-height: 100svh;
+    align-items: center;
+    padding: 32px 16px;
+  }
+
+  .card,
+  .recovery .card {
+    min-height: auto;
+    padding: 40px;
+    border-radius: 32px;
+    background: color-mix(in srgb, var(--surface) 55%, transparent);
+  }
+
+  .alternate {
+    margin-top: 0;
+  }
+}
+
+@media (max-height: 650px) and (max-width: 699px) {
+  .card,
+  .recovery .card {
+    padding-top: 44px;
+  }
+}
+

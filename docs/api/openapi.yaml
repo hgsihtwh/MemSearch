@@ -14,7 +14,7 @@ info:
 
     Ошибки возвращаются в формате Error. Исключение — /health со статусами сервиса и БД.
 
-    Пока реализован только /health; остальные операции — спецификация для реализации.'
+    Реализация — backend/app; поиск по картинке (/search/image) пока отвечает 501.'
 servers:
 - {url: 'http://localhost:8000/api/v1', description: Локальное окружение}
 security:
@@ -731,6 +731,21 @@ paths:
               schema: {$ref: '#/components/schemas/AuthSession'}
         '422': {$ref: '#/components/responses/ValidationError'}
         '401': {$ref: '#/components/responses/Unauthorized'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+  /auth/demo:
+    post:
+      tags: [Аккаунт]
+      summary: Открыть демо-коллекцию без входа
+      description: Выдаёт сессию общего демо-аккаунта. Работает только при настройке сервера DEMO_MODE=true, иначе 404.
+        Очистить демо-коллекцию целиком нельзя.
+      security: []
+      responses:
+        '200':
+          description: Успешно
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AuthSession'}
+        '404': {$ref: '#/components/responses/NotFound'}
         '429': {$ref: '#/components/responses/TooManyRequests'}
   /auth/refresh:
     post:

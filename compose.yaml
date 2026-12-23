@@ -43,13 +43,30 @@ services:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    environment:
+    environment: &backend_env
       POSTGRES_HOST: postgres
       POSTGRES_PORT: 5432
       POSTGRES_DB: ${POSTGRES_DB:-memsearch}
       POSTGRES_USER: ${POSTGRES_USER:-memsearch}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Задайте непустой POSTGRES_PASSWORD в .env}
       REDIS_URL: redis://redis:6379/0
+      ML_URL: ${ML_URL:-http://ml:8100}
+      STORAGE_DIR: /storage
+      PUBLIC_URL: ${PUBLIC_URL:-http://localhost:5173}
+      BOT_TOKEN: ${BOT_TOKEN:-}
+      ADMIN_TOKEN: ${ADMIN_TOKEN:-}
+      TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
+      DEMO_MODE: ${DEMO_MODE:-false}
+      SMTP_HOST: ${SMTP_HOST:-mailpit}
+      SMTP_PORT: ${SMTP_PORT:-1025}
+      SMTP_FROM: ${SMTP_FROM:-MemSearch <no-reply@memsearch.test>}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_STARTTLS: ${SMTP_STARTTLS:-false}
+    volumes:
+      - storage:/storage
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:${BACKEND_PORT:-8000}:8000"
     depends_on:
@@ -68,6 +85,50 @@ services:
       retries: 6
       start_period: 20s
 
+  worker:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    command: ["celery", "-A", "app.tasks", "worker", "-Q", "fast,full", "-c", "1", "-l", "info"]
+    environment:
+      <<: *backend_env
+      MEMSEARCH_LLM_BASE_URL: ${MEMSEARCH_LLM_BASE_URL:-}
+      MEMSEARCH_LLM_API_KEY: ${MEMSEARCH_LLM_API_KEY:-}
+      MEMSEARCH_LLM_MODEL: ${MEMSEARCH_LLM_MODEL:-}
+      MEMSEARCH_PROXY: ${MEMSEARCH_PROXY:-}
+    volumes:
+      - storage:/storage
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+  # Модели (около 7 ГБ) скачиваются при первом обращении в том models.
+  ml:
+    build:
+      context: .
+      dockerfile: docker/ml.Dockerfile
+    volumes:
+      - models:/models
+
+  mailpit:
+    image: axllent/mailpit:v1.27.4
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8025}:8025"
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-5173}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
 volumes:
   postgres_data:
   redis_data:
+  storage:
+  models:

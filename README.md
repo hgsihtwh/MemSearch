@@ -200,27 +200,15 @@ uv run --locked ruff format .
 ```sh
 npm --prefix frontend ci
 npm --prefix frontend run lint
-npm --prefix frontend run format:check
+npm --prefix frontend run build
 ```
 
-ESLint проверяет JavaScript и TypeScript, включая JSX/TSX. Для будущего кода
-в `frontend/src/` доступны браузерные глобальные переменные, для файлов
-`*.config.*` в корне frontend — глобальные переменные Node.js.
-Prettier отвечает за форматирование файлов внутри `frontend/`.
-`eslint-config-prettier` отключает конфликтующие правила ESLint;
-отдельный плагин запуска Prettier через ESLint не используется.
+Oxlint проверяет JavaScript и TypeScript по правилам из `frontend/.oxlintrc.json`.
+Сборка сначала проверяет типы TypeScript, затем собирает приложение в `frontend/dist`.
 Версии зависимостей зафиксированы в `frontend/package-lock.json`.
 
-Для исправления замечаний и форматирования:
-
-```sh
-npm --prefix frontend run lint:fix
-npm --prefix frontend run format
-```
-
-Пока приложения нет, проверки анализируют конфигурационные файлы.
-Линтинг TypeScript пока выполняется без информации о типах;
-он не заменяет проверку TypeScript-компилятором после добавления приложения.
+Запуск для разработки: `npm --prefix frontend run dev`, адрес http://127.0.0.1:5173.
+Запросы `/api` передаются на http://127.0.0.1:8000; другой адрес задаёт переменная `MEMSEARCH_API_URL`.
 
 ### Локальные проверки перед коммитом
 
@@ -240,7 +228,7 @@ uv run --locked pre-commit run --all-files
 ```
 
 Конфигурация находится в `.pre-commit-config.yaml`. Локальные хуки используют
-Ruff, Pyright, ESLint и Prettier из уже установленных окружений, без отдельных
+Ruff, Pyright, Oxlint и сборку frontend из уже установленных окружений, без отдельных
 копий инструментов. Команды `uv` и `npm` должны быть доступны в `PATH`, в том
 числе при коммите из IDE.
 
@@ -263,7 +251,7 @@ Workflow `.github/workflows/quality.yml` запускается для кажд�
 
 - Python: установка Python по `.python-version` и зависимостей через `uv sync --locked`,
   Ruff, Pyright и проверка конфигурации pre-commit;
-- frontend: Node.js 24, установка через `npm --prefix frontend ci`, ESLint и Prettier.
+- frontend: Node.js 24, установка через `npm --prefix frontend ci`, Oxlint и сборка.
 
 CI использует те же команды проверок, что приведены выше. Полный запуск pre-commit
 в CI не дублируется: инструменты вызываются напрямую в соответствующих задачах.

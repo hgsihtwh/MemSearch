@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="utf-8" />
+    <title>MemSearch</title>
+    <link rel="stylesheet" href="popup.css" />
+    <script src="collect.js" defer></script>
+    <script src="popup.js" type="module"></script>
+  </head>
+  <body>
+    <h1>MemSearch</h1>
+    <form id="login" hidden>
+      <label>Адрес сервера <input name="server" type="url" required placeholder="https://" /></label>
+      <label>Почта <input name="email" type="email" autocomplete="username" required maxlength="254" /></label>
+      <label>Пароль <input name="password" type="password" autocomplete="current-password" required maxlength="128" /></label>
+      <button type="submit">Войти</button>
+    </form>
+    <section id="transfer" hidden>
+      <p id="page"></p>
+      <fieldset id="scope">
+        <legend>Сколько перенести</legend>
+        <label><input type="radio" name="scope" value="last200" checked /> Последние 200</label>
+        <label><input type="radio" name="scope" value="year" /> Опубликованные за год</label>
+        <label><input type="radio" name="scope" value="all" /> Всё</label>
+      </fieldset>
+      <div id="progress" hidden>
+        <progress id="bar"></progress>
+        <p id="count" role="status"></p>
+      </div>
+      <button id="start" type="button">Перенести</button>
+      <button id="pause" type="button" hidden>Пауза</button>
+      <button id="logout" type="button" class="link">Выйти</button>
+    </section>
+    <p id="error" role="alert"></p>
+  </body>
+</html>

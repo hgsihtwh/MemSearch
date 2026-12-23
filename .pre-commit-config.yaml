@@ -21,15 +21,15 @@ repos:
         language: system
         files: '(^(backend|ml)/.*\.pyi?$|^pyproject\.toml$|^uv\.lock$|^\.python-version$|^\.pre-commit-config\.yaml$)'
         pass_filenames: false
-      - id: eslint
-        name: ESLint — линтинг frontend
+      - id: oxlint
+        name: Oxlint — линтинг frontend
         entry: npm --prefix frontend run lint
         language: system
         files: '(^frontend/|^\.pre-commit-config\.yaml$)'
         pass_filenames: false
-      - id: prettier
-        name: Prettier — проверка форматирования frontend
-        entry: npm --prefix frontend run format:check
+      - id: frontend-build
+        name: TypeScript и Vite — сборка frontend
+        entry: npm --prefix frontend run build
         language: system
         files: '(^frontend/|^\.pre-commit-config\.yaml$)'
         pass_filenames: false
