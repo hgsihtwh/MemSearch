@@ -355,3 +355,6 @@ button, input { font: inherit; }
 .chip-filter__row button { flex: none; cursor: pointer; }
 .chip-filter__more { flex: none; }
 .chip-filter__more .home-dropdown__panel { right: 0; left: auto; max-height: 320px; overflow-y: auto; }
+.search input::-webkit-search-cancel-button { display: none; }
+.search .search__reset { display: grid; flex: none; place-items: center; width: 36px; height: 36px; min-width: 0; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 24px; line-height: 1; text-decoration: none; cursor: pointer; }
+.search .search__reset:hover { background: #ecebff; color: var(--brand); }

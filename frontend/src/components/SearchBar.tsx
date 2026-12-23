@@ -1,7 +1,8 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 export function SearchBar({ query = '', spaceId }: { query?: string; spaceId?: string }) {
   const input = useRef<HTMLInputElement>(null)
+  const [filled, setFilled] = useState(Boolean(query))
 
   useEffect(() => {
     function focusSearch(event: KeyboardEvent) {
@@ -40,7 +41,18 @@ export function SearchBar({ query = '', spaceId }: { query?: string; spaceId?: s
         placeholder="Опишите ролик: что сказали, написали или показали"
         maxLength={300}
         required
+        onChange={(event) => setFilled(Boolean(event.target.value))}
       />
+      {query ? (
+        <a className="search__reset" href="/" aria-label="Сбросить поиск и вернуться на главную">×</a>
+      ) : filled && (
+        <button className="search__reset" type="button" aria-label="Очистить поле" onClick={() => {
+          if (!input.current) return
+          input.current.value = ''
+          setFilled(false)
+          input.current.focus()
+        }}>×</button>
+      )}
       <kbd aria-hidden="true">/</kbd>
       <button type="submit">Найти</button>
     </form>

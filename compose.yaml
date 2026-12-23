@@ -57,6 +57,7 @@ services:
       ADMIN_TOKEN: ${ADMIN_TOKEN:-}
       TELEGRAM_BOT_USERNAME: ${TELEGRAM_BOT_USERNAME:-}
       DEMO_MODE: ${DEMO_MODE:-false}
+      USE_OCR: ${USE_OCR:-false}
       SMTP_HOST: ${SMTP_HOST:-mailpit}
       SMTP_PORT: ${SMTP_PORT:-1025}
       SMTP_FROM: ${SMTP_FROM:-MemSearch <no-reply@memsearch.test>}

@@ -221,7 +221,7 @@ async def _full(db: asyncpg.Connection, clip: asyncpg.Record) -> None:
             adapter=models.adapter(),
             llm=LLMClient.from_env(),
             frames=frames,
-            ocr_reader=models,
+            ocr_reader=models if get_settings().use_ocr else None,
             scene=models,
         )
     if result["summary_error"]:  # ролик готов, но без описания

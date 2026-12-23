@@ -475,11 +475,13 @@ async def read_clip(
         .order_by(TranscriptSegment.start, TranscriptSegment.id)
     )
     transcript = [{"start": s.start, "end": s.end, "text": s.text} for s in segments]
-    texts = await session.execute(
-        select(Chunk.start, Chunk.text)
-        .where(Chunk.clip_id == clip.id, Chunk.source == "ocr")
-        .order_by(Chunk.start, Chunk.ordinal)
-    )
+    texts: Any = []
+    if get_settings().use_ocr:
+        texts = await session.execute(
+            select(Chunk.start, Chunk.text)
+            .where(Chunk.clip_id == clip.id, Chunk.source == "ocr")
+            .order_by(Chunk.start, Chunk.ordinal)
+        )
     frame_texts = [{"t": start or 0, "text": text} for start, text in texts]
     matches: list[Any] = []
     highlights: list[Any] = []

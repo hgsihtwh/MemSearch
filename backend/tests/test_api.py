@@ -577,6 +577,30 @@ def test_search_and_card(run: Callable[[Scenario], None], monkeypatch: pytest.Mo
         card = await env.client.get(f"/clips/{first}", params={"q": "сырники"}, headers=headers)
         assert card.status_code == 200
         assert card.json()["matches"][0]["start"] == 5.0
+
+        # Текст в кадре лежит в базе, но показывается и ищется только с USE_OCR.
+        env.session.add(
+            Chunk(
+                clip_id=second,
+                source="ocr",
+                ordinal=1,
+                start=1.0,
+                end=1.0,
+                text="ОНИ",
+                embedding=unit(1024, 0),
+            )
+        )
+        await env.session.commit()
+        for enabled in (False, True):
+            monkeypatch.setattr(get_settings(), "use_ocr", enabled)
+            found = await env.client.post("/search", json={"q": "они"}, headers=headers)
+            sources = {item["match"]["source"] for item in found.json()["items"]}
+            assert ("ocr" in sources) is enabled
+            card = await env.client.get(f"/clips/{second}", params={"q": "они"}, headers=headers)
+            assert bool(card.json()["frame_texts"]) is enabled
+            assert ("ocr" in {m["source"] for m in card.json()["matches"]}) is enabled
+        monkeypatch.setattr(get_settings(), "use_ocr", False)
+
         only_tiktok = {"q": "сырники", "platforms": ["tiktok"]}
         filtered = await env.client.post("/search", json=only_tiktok, headers=headers)
         assert filtered.json()["total"] == 0

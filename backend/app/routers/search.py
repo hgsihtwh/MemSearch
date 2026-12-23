@@ -109,6 +109,10 @@ def make_quote(text: str | None, query: str, size: int) -> tuple[str, list[list[
     return quote, [[a + shift, b + shift] for a, b in spans if a >= start and b <= end]
 
 
+def _sources() -> list[str]:
+    return sorted(s for s in SOURCE_WEIGHTS if s != "ocr" or get_settings().use_ocr)
+
+
 async def _candidates(session: AsyncSession, where: list[Any], text: Any, scene: Any) -> list[dict]:
     # Индекс HNSW сначала берёт соседей, потом фильтрует: iterative_scan добирает строки.
     await session.execute(
@@ -121,7 +125,7 @@ async def _candidates(session: AsyncSession, where: list[Any], text: Any, scene:
     chunks = await session.execute(
         select(Chunk.clip_id, Chunk.source, Chunk.start, Chunk.end, Chunk.text, distance)
         .join(Clip, Clip.id == Chunk.clip_id)
-        .where(*where, Chunk.embedding.is_not(None), Chunk.source.in_(sorted(SOURCE_WEIGHTS)))
+        .where(*where, Chunk.embedding.is_not(None), Chunk.source.in_(_sources()))
         .order_by(distance)
         .limit(CANDIDATES)
     )
@@ -352,11 +356,13 @@ async def clip_matches(
         .where(TranscriptSegment.clip_id == clip.id)
         .order_by(TranscriptSegment.start, TranscriptSegment.id)
     )
-    ocr = await session.scalars(
-        select(Chunk.text)
-        .where(Chunk.clip_id == clip.id, Chunk.source == "ocr")
-        .order_by(Chunk.start, Chunk.ordinal)
-    )
+    ocr: Any = []
+    if get_settings().use_ocr:
+        ocr = await session.scalars(
+            select(Chunk.text)
+            .where(Chunk.clip_id == clip.id, Chunk.source == "ocr")
+            .order_by(Chunk.start, Chunk.ordinal)
+        )
     for source, texts in (("speech", speech), ("ocr", ocr)):
         for index, text in enumerate(texts):
             highlights += [

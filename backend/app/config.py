@@ -34,6 +34,8 @@ class Settings(BaseSettings):
     topics_min_clips: int = 20
     # Сайт без входа открывает общую демо-коллекцию (app.seed). Только для показа.
     demo_mode: bool = False
+    # Текст в кадре (EasyOCR): пока выключен — субтитры по одному слову дают обрывки.
+    use_ocr: bool = False
 
     @property
     def database_url(self) -> str:
