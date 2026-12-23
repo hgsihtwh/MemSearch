@@ -329,10 +329,6 @@ button, input { font: inherit; }
 .rail > button:hover, .rail > a:not(.brand):hover { background: #deddfd; }
 .rail > a.rail__add:not(.brand) { margin-bottom: 12px; background: var(--brand); color: white; }
 .rail > a.rail__add:not(.brand):hover { background: #483bdc; }
-.help { width: min(480px, calc(100vw - 40px)); padding: 28px; border: 0; border-radius: 24px; background: var(--surface); color: inherit; }
-.help::backdrop { background: #1c1c2466; }
-.help h2 { font-size: 22px; font-weight: 500; letter-spacing: -.04em; }
-.help ul { display: grid; gap: 10px; margin: 16px 0 20px; padding-left: 20px; font-size: 14px; line-height: 20px; }
 @media (max-height: 520px) { .rail { padding-block: 24px; } }
 @media (max-width: 600px) { .rail { display: none; } }
 @media (min-width: 601px) {
